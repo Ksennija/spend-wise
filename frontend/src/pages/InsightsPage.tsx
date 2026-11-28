@@ -4,6 +4,7 @@ import {
   type CategoryChanges as CategoryChangesData,
 } from "../api/categoryChanges";
 import CategoryChanges from "../components/CategoryChanges/CategoryChanges";
+import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
 import { useCurrency } from "../hooks/useCurrency";
 
@@ -74,14 +75,7 @@ export default function InsightsPage() {
       )}
 
       {view.status === "error" && !rejectedCurrency && (
-        <>
-          <p role="alert" style={{ color: "crimson" }}>
-            {view.message}
-          </p>
-          <button type="button" onClick={retry}>
-            Retry
-          </button>
-        </>
+        <ErrorMessage message={view.message} onRetry={retry} />
       )}
 
       {view.status === "ready" && view.data.ratesApproximate && <RatesNotice />}
