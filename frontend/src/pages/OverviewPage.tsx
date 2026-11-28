@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getComparison, type Comparison, type Totals } from "../api/comparison";
+import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import ImportDialog from "../components/ImportDialog/ImportDialog";
 import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
@@ -185,20 +186,14 @@ export default function OverviewPage() {
       )}
 
       {view.status === "error" && !rejectedCurrency && (
-        <>
-          <p role="alert" className={cx(styles.message, styles.error)}>
-            {view.code === "rates-unavailable"
+        <ErrorMessage
+          message={
+            view.code === "rates-unavailable"
               ? RATES_UNAVAILABLE_MESSAGE
-              : view.message}
-          </p>
-          <button
-            type="button"
-            className={styles.retry}
-            onClick={() => load(requested)}
-          >
-            Retry
-          </button>
-        </>
+              : view.message
+          }
+          onRetry={() => load(requested)}
+        />
       )}
 
       {shown?.ratesApproximate && <RatesNotice />}

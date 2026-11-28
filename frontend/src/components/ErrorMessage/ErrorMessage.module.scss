@@ -1,0 +1,28 @@
+// The same look the Overview and the Transactions page had: a red-soft box with the message, and
+// an outlined Retry button under it.
+
+.message {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  background: var(--red-soft);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--red-text);
+  font-size: var(--text-xs);
+}
+
+.retry {
+  margin-bottom: var(--space-4);
+  padding: 9px 13px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--green);
+    color: var(--green);
+  }
+}

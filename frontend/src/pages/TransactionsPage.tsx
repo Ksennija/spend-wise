@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getTransactions, type Transaction } from "../api/transactions";
 import CategoryFilter from "../components/CategoryFilter/CategoryFilter";
+import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
 import SearchBox from "../components/SearchBox/SearchBox";
@@ -161,18 +162,7 @@ export default function TransactionsPage() {
       )}
 
       {view.status === "error" && (
-        <>
-          <p role="alert" className={`${styles.message} ${styles.error}`}>
-            {view.message}
-          </p>
-          <button
-            type="button"
-            className={styles.retry}
-            onClick={() => load(requested)}
-          >
-            Retry
-          </button>
-        </>
+        <ErrorMessage message={view.message} onRetry={() => load(requested)} />
       )}
 
       {view.status === "loading" && !shown && (
