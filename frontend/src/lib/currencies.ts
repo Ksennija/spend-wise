@@ -1,11 +1,12 @@
 export type Currency = { code: string; name: string };
 
 // The currencies the exchange rate service (Frankfurter) can convert, in the order of their codes.
+// Each one was checked against the service for recent dates. BGN is left out on purpose: the
+// service answers for it but has no recent BGN rates, so choosing it can only end in an error.
 export const CURRENCY_CODES = [
-  'AUD', 'BGN', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP',
-  'HKD', 'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY', 'KRW', 'MXN', 'MYR',
-  'NOK', 'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'USD',
-  'ZAR',
+  'AUD', 'BRL', 'CAD', 'CHF', 'CNY', 'CZK', 'DKK', 'EUR', 'GBP', 'HKD',
+  'HUF', 'IDR', 'ILS', 'INR', 'ISK', 'JPY', 'KRW', 'MXN', 'MYR', 'NOK',
+  'NZD', 'PHP', 'PLN', 'RON', 'SEK', 'SGD', 'THB', 'TRY', 'USD', 'ZAR',
 ];
 
 const NAMES = new Intl.DisplayNames(['en'], { type: 'currency' });

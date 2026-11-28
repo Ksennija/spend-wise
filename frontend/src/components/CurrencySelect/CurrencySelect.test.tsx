@@ -50,7 +50,7 @@ describe("CurrencySelect", () => {
 
     expect(trigger().getAttribute("aria-expanded")).toBe("true");
     expect(document.activeElement).toBe(searchBox());
-    expect(items()).toHaveLength(31);
+    expect(items()).toHaveLength(30);
   });
 
   it("marks only the current currency as selected", async () => {
@@ -87,7 +87,7 @@ describe("CurrencySelect", () => {
 
     await userEvent.clear(searchBox());
 
-    expect(items()).toHaveLength(31);
+    expect(items()).toHaveLength(30);
   });
 
   it("says so, politely, when no currency matches", async () => {
@@ -122,7 +122,7 @@ describe("CurrencySelect", () => {
     await open();
 
     expect(searchBox().value).toBe("");
-    expect(items()).toHaveLength(31);
+    expect(items()).toHaveLength(30);
   });
 
   it("closes on Escape without choosing, and puts the focus back on the button", async () => {
@@ -213,7 +213,7 @@ describe("CurrencySelect", () => {
     expect(trigger("Currency RUB · Russian Ruble").textContent).toBe("RUB · Russian Ruble");
     await open("Currency RUB · Russian Ruble");
 
-    expect(items()).toHaveLength(32);
+    expect(items()).toHaveLength(31);
     expect(
       within(screen.getByRole("list")).getByRole("button", { name: "RUB · Russian Ruble" }).getAttribute("aria-current")
     ).toBe("true");

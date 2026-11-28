@@ -9,11 +9,15 @@ import {
 const codes = (list: { code: string }[]) => list.map((currency) => currency.code);
 
 describe("CURRENCY_CODES", () => {
-  it("has the 31 currencies the rate service supports, each once, in the order of their codes", () => {
-    expect(CURRENCY_CODES).toHaveLength(31);
-    expect(new Set(CURRENCY_CODES).size).toBe(31);
+  it("has the 30 currencies the rate service has recent rates for, each once, in the order of their codes", () => {
+    expect(CURRENCY_CODES).toHaveLength(30);
+    expect(new Set(CURRENCY_CODES).size).toBe(30);
     expect([...CURRENCY_CODES].sort()).toEqual(CURRENCY_CODES);
     for (const code of CURRENCY_CODES) expect(code).toMatch(/^[A-Z]{3}$/);
+  });
+
+  it("leaves out BGN, because the rate service has no recent rates for it", () => {
+    expect(CURRENCY_CODES).not.toContain("BGN");
   });
 
   it("includes the common ones", () => {
@@ -50,7 +54,7 @@ describe("currencyOptions", () => {
   it("adds a currency that is not supported, in its place in the order", () => {
     const options = currencyOptions("RUB");
 
-    expect(options).toHaveLength(32);
+    expect(options).toHaveLength(31);
     expect(codes(options)).toEqual([...CURRENCY_CODES, "RUB"].sort());
     expect(options.find((currency) => currency.code === "RUB")?.name).toBe("Russian Ruble");
   });
@@ -60,8 +64,8 @@ describe("currencyOptions", () => {
   });
 
   it("does not add a currency twice", () => {
-    expect(currencyOptions("EUR")).toHaveLength(31);
-    expect(currencyOptions("eur")).toHaveLength(31);
+    expect(currencyOptions("EUR")).toHaveLength(30);
+    expect(currencyOptions("eur")).toHaveLength(30);
   });
 });
 
