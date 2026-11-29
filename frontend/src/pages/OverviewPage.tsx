@@ -4,6 +4,7 @@ import { getComparison, type Comparison, type Totals } from "../api/comparison";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import ImportDialog from "../components/ImportDialog/ImportDialog";
 import Loading from "../components/Loading/Loading";
+import Message from "../components/Message/Message";
 import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
@@ -180,10 +181,10 @@ export default function OverviewPage() {
       </PageHeader>
 
       {noTransactions && (
-        <p className={styles.message}>
+        <Message>
           No transactions yet. Use Import transactions to add a CSV file and see
           your overview.
-        </p>
+        </Message>
       )}
 
       {view.status === "error" && !rejectedCurrency && (
