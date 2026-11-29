@@ -66,7 +66,7 @@ export async function convertRowsToCurrency<T extends Convertible>(
         ));
       } catch (error) {
         if (!(error instanceof InvalidCurrencyError)) throw error;
-        targetKnown = targetIsKnown(target, group[0]!.date, fetchRates);
+        targetKnown ??= targetIsKnown(target, group[0]!.date, fetchRates);
         if (!(await targetKnown)) throw error; // the target is the unknown one
         for (const row of group) {
           convertedByRow.set(row, { row, amountCents: null, approximate: false });
