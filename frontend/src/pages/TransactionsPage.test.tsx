@@ -1084,6 +1084,21 @@ describe("TransactionsPage", () => {
       expect(button(/^expenses$/i).getAttribute("aria-pressed")).toBe("true");
     });
 
+    it("keeps the saved currency when the answer says some transactions are left out", async () => {
+      localStorage.setItem("spendwise.currency", "USD");
+      const answer = inCurrency(SEPTEMBER, "USD");
+      const fetchMock = mockApi({
+        "/api/transactions?currency=USD": [{ ...answer, body: { ...answer.body, unconvertedCount: 2 } }],
+      });
+
+      renderWithCurrency();
+      await screen.findByText("REWE Markt");
+
+      expect(urls(fetchMock)).toEqual(["/api/transactions?currency=USD"]);
+      expect(localStorage.getItem("spendwise.currency")).toBe("USD");
+      expect(screen.getByTestId("selected").textContent).toBe("USD");
+    });
+
     it("forgets a saved currency the server rejects, asks again without it and shows no error", async () => {
       localStorage.setItem("spendwise.currency", "XYZ");
       const fetchMock = mockApi({
@@ -1152,6 +1167,16 @@ describe("TransactionsPage", () => {
           })),
         },
       };
+    }
+
+    // The same answer where the transactions of the given counterparties are in a currency the rate
+    // service does not know: listed, without a converted amount, and counted.
+    function leaveOut(response: ReturnType<typeof converted>, counterparties: string[]) {
+      const transactions = response.body.transactions.map((t) =>
+        counterparties.includes(t.counterparty) ? { ...t, convertedAmountCents: null } : t
+      );
+      const unconvertedCount = transactions.filter((t) => t.convertedAmountCents === null).length;
+      return { status: 200, body: { ...response.body, unconvertedCount, transactions } };
     }
 
     async function typeInSearch(text: string) {
@@ -1375,6 +1400,107 @@ describe("TransactionsPage", () => {
 
       await screen.findByText("No transactions in August 2026.");
       expect(screen.queryByRole("note")).toBeNull();
+    });
+
+    describe("a transaction in a currency that cannot be converted", () => {
+      it("stays in the list with its own amount, and the cards add up the others", async () => {
+        mockApi({ "/api/transactions": [leaveOut(converted(SEPTEMBER), ["Bank"])] });
+
+        renderPage();
+        await screen.findAllByRole("listitem");
+
+        expect(bodyRows()).toHaveLength(3);
+        expect(amountOf(bodyRows()[0]!)).toBe("-€4.90");
+        expect(card("Money in").textContent).toContain("€120.00");
+        expect(card("Money out").textContent).toContain("€72.18");
+        expect(card("Money out").textContent).toContain("1 transaction");
+        expect(card("Net").textContent).toContain("+€47.82");
+      });
+
+      it("is announced in a note, with the number of such transactions", async () => {
+        mockApi({ "/api/transactions": [leaveOut(converted(SEPTEMBER), ["Bank"])] });
+
+        renderPage();
+        await screen.findAllByRole("listitem");
+
+        expect(screen.getByRole("note").textContent).toBe(
+          "1 transaction in a currency we can't convert is not included."
+        );
+      });
+
+      it("uses the plural for more than one", async () => {
+        mockApi({ "/api/transactions": [leaveOut(converted(SEPTEMBER), ["Bank", "REWE Markt"])] });
+
+        renderPage();
+        await screen.findAllByRole("listitem");
+
+        expect(screen.getByRole("note").textContent).toBe(
+          "2 transactions in currencies we can't convert are not included."
+        );
+        expect(card("Money in").textContent).toContain("€120.00");
+      });
+
+      it("shows both notes, the older rate first, when some amounts also use an older exchange rate", async () => {
+        mockApi({
+          "/api/transactions": [leaveOut(converted(SEPTEMBER, { approximate: true }), ["Bank"])],
+        });
+
+        renderPage();
+        await screen.findAllByRole("listitem");
+
+        expect(screen.getAllByRole("note").map((note) => note.textContent)).toEqual([
+          "Some amounts use an older exchange rate because current rates are unavailable.",
+          "1 transaction in a currency we can't convert is not included.",
+        ]);
+      });
+
+      it("has no cards when none of the month's transactions can be converted, only the note and the whole list", async () => {
+        mockApi({
+          "/api/transactions": [leaveOut(converted(SEPTEMBER), ["Bank", "Acme GmbH", "REWE Markt"])],
+        });
+
+        renderPage();
+
+        expect(await screen.findAllByRole("listitem")).toHaveLength(3);
+        expect(noCards()).toBe(true);
+        expect(screen.getByRole("note").textContent).toBe(
+          "3 transactions in currencies we can't convert are not included."
+        );
+        expect(screen.queryByText(/totals are unavailable/i)).toBeNull();
+        expect(screen.queryByRole("alert")).toBeNull();
+      });
+
+      it("keeps the note when the search narrows the list, and the cards add up what is shown", async () => {
+        mockApi({ "/api/transactions": [leaveOut(converted(SEPTEMBER), ["Bank"])] });
+        renderPage();
+        await screen.findAllByRole("listitem");
+
+        await typeInSearch("bank");
+
+        expect(screen.getByRole("note").textContent).toMatch(/1 transaction/);
+        expect(card("Money out").textContent).toContain("€0.00");
+        expect(card("Money out").textContent).toContain("0 transactions");
+      });
+
+      it("does not show this note, only the outage note, when the exchange rates could not be loaded", async () => {
+        mockApi({ "/api/transactions": [converted(SEPTEMBER, { available: false })] });
+
+        renderPage();
+        await screen.findAllByRole("listitem");
+
+        const notes = screen.getAllByRole("note");
+        expect(notes).toHaveLength(1);
+        expect(notes[0]!.textContent).toMatch(/totals are unavailable/i);
+      });
+
+      it("shows no note for a month where every transaction converts", async () => {
+        mockApi({ "/api/transactions": [converted(SEPTEMBER)] });
+
+        renderPage();
+        await screen.findAllByRole("listitem");
+
+        expect(screen.queryByRole("note")).toBeNull();
+      });
     });
   });
 });

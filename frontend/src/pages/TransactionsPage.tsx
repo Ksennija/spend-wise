@@ -37,6 +37,7 @@ type MonthTransactions = {
   currency: string | undefined; // the currency of the converted amounts
   ratesAvailable: boolean;
   ratesApproximate: boolean;
+  unconvertedCount: number; // listed, but left out of the totals: their currency cannot be converted
   transactions: Transaction[];
 };
 
@@ -53,6 +54,7 @@ async function fetchTransactions(
       currency: result.currency,
       ratesAvailable: result.ratesAvailable,
       ratesApproximate: result.ratesApproximate,
+      unconvertedCount: result.unconvertedCount,
       transactions: result.transactions,
     },
   };
@@ -173,13 +175,22 @@ export default function TransactionsPage() {
     view.status === "ready" && view.data.transactions.length > 0;
 
   // The cards add up the rows shown, so they follow the search, the categories and the tab. There is
-  // nothing to add up while loading, for a month without transactions, or when the server could
-  // not convert the amounts; then a note says so, and the list is still complete.
+  // nothing to add up while loading, for a month without transactions, when the server could not
+  // convert the amounts, or when none of the month's transactions could be converted; then a note
+  // says so, and the list is still complete. A transaction whose own currency cannot be converted
+  // is left out of the cards and counted in a note, and the others still add up.
   const currency = view.status === "ready" ? view.data.currency : undefined;
   const ratesUnavailable =
     view.status === "ready" && monthHasTransactions && !view.data.ratesAvailable;
+  const nothingConverts =
+    view.status === "ready" &&
+    monthHasTransactions &&
+    view.data.transactions.every((t) => typeof t.convertedAmountCents !== "number");
   const totals =
-    view.status === "ready" && monthHasTransactions && view.data.ratesAvailable
+    view.status === "ready" &&
+    monthHasTransactions &&
+    view.data.ratesAvailable &&
+    !nothingConverts
       ? totalTransactions(visible)
       : null;
   const ratesApproximate = view.status === "ready" && view.data.ratesApproximate;
@@ -222,9 +233,14 @@ export default function TransactionsPage() {
 
       {ratesUnavailable && <RatesNotice variant="unavailable" />}
 
+      {totals && currency && ratesApproximate && <RatesNotice />}
+
+      {view.status === "ready" && (
+        <RatesNotice variant="unconverted" count={view.data.unconvertedCount} />
+      )}
+
       {totals && currency && (
         <>
-          {ratesApproximate && <RatesNotice />}
           <StatGrid className={styles.cards}>
             <StatCard
               label="Money in"
