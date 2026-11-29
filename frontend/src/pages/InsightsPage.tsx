@@ -11,6 +11,7 @@ import PageHeader from "../components/PageHeader/PageHeader";
 import Pill from "../components/Pill/Pill";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
 import { useCurrency } from "../hooks/useCurrency";
+import { useCurrencySync } from "../hooks/useCurrencySync";
 import { formatMonth } from "../lib/months";
 
 type View =
@@ -22,7 +23,7 @@ const RATES_UNAVAILABLE_MESSAGE =
   "Exchange rates are currently unavailable. Try again in a moment.";
 
 export default function InsightsPage() {
-  const { selected, report, forget } = useCurrency();
+  const { selected } = useCurrency();
   const [attempt, setAttempt] = useState(0);
   // The answer is kept with the request it belongs to. When the user retries or chooses another
   // currency, the request changes, and until its answer arrives the page shows "Loading…".
@@ -51,21 +52,13 @@ export default function InsightsPage() {
     };
   }, [request, selected]);
 
-  // The currency the server used is what the dropdown shows until the user chooses one.
-  const usedCurrency = view.status === "ready" ? view.data.currency : undefined;
-  useEffect(() => {
-    if (usedCurrency) report(usedCurrency);
-  }, [usedCurrency, report]);
-
-  // A saved currency the server does not know is forgotten, and the page asks again without it.
-  // Until then the page waits instead of showing an error.
-  const rejectedCurrency =
-    view.status === "error" &&
-    view.code === "invalid-currency" &&
-    selected !== undefined;
-  useEffect(() => {
-    if (rejectedCurrency) forget();
-  }, [rejectedCurrency, forget]);
+  // The currency the server used is shown in the dropdown. A saved currency the server does not
+  // know is forgotten and the page waits (rejectedCurrency) instead of showing an error. The page
+  // asks again by itself when the choice changes (its request changes), so there is no onChange.
+  const { rejected: rejectedCurrency } = useCurrencySync({
+    used: view.status === "ready" ? view.data.currency : undefined,
+    failure: view.status === "error" ? view.code : undefined,
+  });
 
   function retry() {
     setAttempt((n) => n + 1);
