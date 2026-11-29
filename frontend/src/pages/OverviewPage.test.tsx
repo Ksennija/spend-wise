@@ -119,6 +119,50 @@ describe("OverviewPage", () => {
     expect(card(INCOME)).not.toBeNull();
   });
 
+  it("tells the user how many transactions are left out because their currency cannot be converted, and still shows the cards", async () => {
+    mockApi({ "/api/comparison": [{ status: 200, body: { ...SEPTEMBER.body, unconvertedCount: 1 } }] });
+
+    renderPage();
+
+    expect((await screen.findByRole("note")).textContent).toBe(
+      "1 transaction in a currency we can't convert is not included."
+    );
+    expect(card(INCOME).textContent).toContain("€3,200.00");
+  });
+
+  it("uses the plural for more than one such transaction", async () => {
+    mockApi({ "/api/comparison": [{ status: 200, body: { ...SEPTEMBER.body, unconvertedCount: 3 } }] });
+
+    renderPage();
+
+    expect((await screen.findByRole("note")).textContent).toBe(
+      "3 transactions in currencies we can't convert are not included."
+    );
+  });
+
+  it("shows no note when none are left out, or when the answer has no count", async () => {
+    mockApi({ "/api/comparison": [SEPTEMBER] });
+
+    renderPage();
+    await screen.findByRole("article", { name: INCOME });
+
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("shows both notes when some amounts use an older rate and some transactions are left out", async () => {
+    mockApi({
+      "/api/comparison": [{ status: 200, body: { ...SEPTEMBER.body, ratesApproximate: true, unconvertedCount: 2 } }],
+    });
+
+    renderPage();
+    await screen.findByRole("article", { name: INCOME });
+
+    expect(screen.getAllByRole("note").map((note) => note.textContent)).toEqual([
+      "Some amounts use an older exchange rate because current rates are unavailable.",
+      "2 transactions in currencies we can't convert are not included.",
+    ]);
+  });
+
   it("shows the change of every value vs the previous month with direction, amount and month name", async () => {
     mockApi({ "/api/comparison": [SEPTEMBER] });
 
@@ -546,6 +590,20 @@ describe("OverviewPage", () => {
       await screen.findByText("£3,200.00");
 
       expect(urls(fetchMock, "/api/transactions")).toEqual(["/api/transactions?month=2026-09"]);
+    });
+
+    it("keeps the saved currency when the answer says some transactions are left out", async () => {
+      localStorage.setItem("spendwise.currency", "USD");
+      const fetchMock = mockApi({
+        "/api/comparison?currency=USD": [{ status: 200, body: { ...USD_SEPTEMBER.body, unconvertedCount: 2 } }],
+      });
+
+      renderWithCurrency();
+      await screen.findByRole("note");
+
+      expect(urls(fetchMock, "/api/comparison")).toEqual(["/api/comparison?currency=USD"]);
+      expect(localStorage.getItem("spendwise.currency")).toBe("USD");
+      expect(screen.getByTestId("selected").textContent).toBe("USD");
     });
 
     it("forgets a saved currency the server rejects, asks again without it and shows no error", async () => {

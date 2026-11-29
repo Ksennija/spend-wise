@@ -97,6 +97,61 @@ describe("InsightsPage", () => {
     expect(screen.queryByText(/20\d\d$/)).toBeNull();
   });
 
+  it("tells the user how many transactions are left out because their currency cannot be converted, and still shows the table", async () => {
+    mockApi({ "/api/category-changes": [{ status: 200, body: { ...WITH_CHANGES.body, unconvertedCount: 1 } }] });
+
+    render(<InsightsPage />);
+
+    expect((await screen.findByRole("note")).textContent).toBe(
+      "1 transaction in a currency we can't convert is not included."
+    );
+    expect(screen.getByRole("table")).not.toBeNull();
+  });
+
+  it("uses the plural for more than one such transaction", async () => {
+    mockApi({ "/api/category-changes": [{ status: 200, body: { ...WITH_CHANGES.body, unconvertedCount: 3 } }] });
+
+    render(<InsightsPage />);
+
+    expect((await screen.findByRole("note")).textContent).toBe(
+      "3 transactions in currencies we can't convert are not included."
+    );
+  });
+
+  it("shows no note when none are left out, or when the answer has no count", async () => {
+    mockApi({ "/api/category-changes": [WITH_CHANGES] });
+
+    render(<InsightsPage />);
+    await screen.findByRole("table");
+
+    expect(screen.queryByRole("note")).toBeNull();
+  });
+
+  it("shows both notes when some amounts use an older rate and some transactions are left out", async () => {
+    mockApi({
+      "/api/category-changes": [
+        { status: 200, body: { ...WITH_CHANGES.body, ratesApproximate: true, unconvertedCount: 2 } },
+      ],
+    });
+
+    render(<InsightsPage />);
+    await screen.findByRole("table");
+
+    expect(screen.getAllByRole("note").map((note) => note.textContent)).toEqual([
+      "Some amounts use an older exchange rate because current rates are unavailable.",
+      "2 transactions in currencies we can't convert are not included.",
+    ]);
+  });
+
+  it("shows the note even when no spending changed", async () => {
+    mockApi({ "/api/category-changes": [{ status: 200, body: { ...NO_CHANGES.body, unconvertedCount: 1 } }] });
+
+    render(<InsightsPage />);
+
+    expect((await screen.findByRole("note")).textContent).toMatch(/1 transaction/);
+    expect(screen.getByText("No spending changes compared to the same days last month.")).not.toBeNull();
+  });
+
   it("shows a notice above the table when some amounts use an older exchange rate (Criterion 8)", async () => {
     mockApi({
       "/api/category-changes": [{ status: 200, body: { ...WITH_CHANGES.body, ratesApproximate: true } }],
@@ -246,6 +301,21 @@ describe("InsightsPage", () => {
       expect(screen.queryByRole("cell", { name: "Increase €60" })).toBeNull();
       release(undefined);
       expect(await screen.findByRole("cell", { name: "Increase £60" })).not.toBeNull();
+    });
+
+    it("keeps the saved currency when the answer says some transactions are left out", async () => {
+      localStorage.setItem("spendwise.currency", "USD");
+      const answer = inCurrency("USD");
+      const fetchMock = mockApi({
+        "/api/category-changes?currency=USD": [{ ...answer, body: { ...answer.body, unconvertedCount: 2 } }],
+      });
+
+      renderWithCurrency();
+      await screen.findByRole("note");
+
+      expect(urls(fetchMock)).toEqual(["/api/category-changes?currency=USD"]);
+      expect(localStorage.getItem("spendwise.currency")).toBe("USD");
+      expect(screen.getByTestId("selected").textContent).toBe("USD");
     });
 
     it("forgets a saved currency the server rejects, asks again without it and shows no error", async () => {
