@@ -48,9 +48,10 @@ Three cards sit between the header and the "All transactions" card, as in `front
 - **The dropdown:** the currency dropdown is shown in the bar above the heading, as on the Overview and Insights, with the same shared choice. The page asks for the user's own choice only (`?currency=`); without one the server picks the currency and the dropdown shows it
 - **Choosing another currency** loads the month on screen again. The search, the categories and the tab stay
 - **A saved currency the server rejects** (`invalid-currency`) is forgotten, the month loads again without it, and no error is shown. An invalid currency when none was chosen is shown as an error
-- **When the cards are not shown:** while loading or reloading, after an error, for a month without transactions, and when the user has no transactions at all
+- **When the cards are not shown:** while loading or reloading, after an error, for a month without transactions, when the user has no transactions at all, and when none of the month's transactions could be converted (see Transactions that cannot be converted)
 - **A search that matches nothing** still shows the cards, with €0.00 and "0 transactions", because they describe what is shown
 - **Older rates:** when some amounts use an older exchange rate (`ratesApproximate`) the note "Some amounts use an older exchange rate because current rates are unavailable." is shown above the cards
+- **Transactions that cannot be converted:** a transaction in a currency the rate service does not know (`unconvertedCount` above zero) stays in the list with its own amount and currency. The cards add up the others and leave it out. A note says how many are left out, above the cards: "1 transaction in a currency we can't convert is not included." for one, "3 transactions in currencies we can't convert are not included." for several. The count is the month's, whatever the search, the categories or the tab. It shows together with the older-rate note (the older rate first). When none of the month's transactions can be converted there are no cards, only the note and the complete list. A rate outage is a different case: it shows only its own note (see below)
 - **Rates not available:** when the server could not convert (`ratesAvailable` is false, or the answer has no converted amounts), there are no cards, and the note "Totals are unavailable right now because exchange rates could not be loaded. Your transactions are all listed below." is shown. The list is complete and no error is shown. A month without transactions shows no note
 - The totals follow the signs, like the Income and Expenses tabs, so a refund counts as money in. They can differ from the Overview's income and spending when there are refunds
 
@@ -64,6 +65,7 @@ Three cards sit between the header and the "All transactions" card, as in `front
 | Any error                                   | An alert with an error message and a Retry button                                                                     |
 | Moving to another month fails               | The error and a Retry button replace the list, as on the Overview. Retry asks for the month again                    |
 | Exchange rates not available                | The complete list, no cards and the note "Totals are unavailable right now…". No error                               |
+| Some transactions cannot be converted       | The complete list, the cards for the others and the note "1 transaction in a currency we can't convert is not included." above them. No cards when none can be converted |
 | Some amounts use an older exchange rate     | The cards and the note "Some amounts use an older exchange rate…" above them                                         |
 
 ## Shared month navigation
@@ -83,9 +85,10 @@ Three cards sit between the header and the "All transactions" card, as in `front
 For the summary cards and the currency:
 
 - `frontend/src/api/transactions.ts`: `getTransactions(month?, currency?)` sends `?currency=` and reads `currency`, `ratesAvailable`, `ratesApproximate` and `convertedAmountCents`. An answer without these fields counts as "no converted amounts"
-- `frontend/src/lib/transactionTotals.ts` (new): `totalTransactions` adds the converted amounts by sign and returns null when one is missing. `frontend/src/lib/money.ts` (new): `formatMoney` and `formatSignedMoney`
+- `frontend/src/lib/transactionTotals.ts` (new): `totalTransactions` adds the converted amounts by sign, leaves out the transactions without one and counts them (`unconvertedCount`). `frontend/src/lib/money.ts` (new): `formatMoney` and `formatSignedMoney`
 - `frontend/src/components/StatGrid` (new): the row of summary cards, three across, two on a tablet and one on a phone. The cards are the existing `StatCard`
-- `frontend/src/components/RatesNotice`: a `variant` for the "Totals are unavailable" text
+- `frontend/src/components/RatesNotice`: a `variant` for the "Totals are unavailable" text, and one for the "cannot be converted" note (with a count)
+- `frontend/src/api/unconvertedCount.ts` (new): reads `unconvertedCount` from an answer. A missing or odd value counts as none
 - `frontend/src/App.tsx`: the Transactions route shows the currency dropdown
 
 ## Backend change
@@ -170,6 +173,7 @@ For the summary cards and the currency:
 - The Overview works exactly as before
 - Three cards, Money in, Money out and Net, show the totals of the rows shown, in the currency of the response, and follow the search, the category filter and the tabs
 - The dropdown on Transactions reloads the month in the chosen currency and keeps the search, the categories and the tab. A rejected saved currency is forgotten without an error
+- A transaction in a currency that cannot be converted stays in the list, the cards add up the others, and a note says how many are left out. With none convertible there are no cards and only the note.
 - With no converted amounts the list is complete, there are no cards and a note says the totals are unavailable. With an older exchange rate the cards show with a note
 - The cards are hidden while loading, after an error, for a month without transactions and for a user without transactions
 
@@ -192,7 +196,7 @@ Frontend (fetch mocked by URL, as in `OverviewPage.test.tsx`):
 - `TransactionsPage.test.tsx`: rows and order, signed amounts and currencies, the count, the tabs, `DD.MM.YYYY` dates, the no-transactions message with its link, the empty-month message, Previous/Next with the disabled Next on the latest month, a year boundary, error with Retry, a failure while moving shows the error and Retry instead of the list
 - `TransactionsPage.test.tsx`, summary cards: the three cards with their counts, the response currency, converted amounts instead of the original ones, following the tab, the search and the category filter, zeros for a search that matches nothing, no cards in each hidden state and while reloading, both notes, and an answer without the converted amounts
 - `TransactionsPage.test.tsx`, currency: no currency sent when none is chosen, the saved currency sent from the start, the month reloaded with the new currency, the month and the tab kept, a rejected saved currency forgotten, an invalid-currency error shown when none was chosen, and Retry keeping the choice
-- `lib/transactionTotals.test.ts` and `lib/money.test.ts`: sums by sign, zero ignored, whole cents added exactly, a missing converted amount gives no totals, signs and formatting
+- `lib/transactionTotals.test.ts` and `lib/money.test.ts`: sums by sign, zero ignored, whole cents added exactly, a missing converted amount is left out and counted, signs and formatting
 - `api/transactions.test.ts`: the currency in the request and the new fields, including the tolerant reading
 - `App.test.tsx`: `/transactions` shows the page (replaces the placeholder heading test) and the currency dropdown, and a signed-out `/transactions` still redirects to sign in
 - `OverviewPage.test.tsx` and the Overview cases in `App.test.tsx` pass unchanged after the refactor

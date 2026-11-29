@@ -57,6 +57,7 @@ Example for September (previous month August):
 | Loading                                              | A status message "Loading…"                                                          |
 | User has no transactions at all                      | "No transactions yet" and a pointer to the import page. No table                     |
 | Month with no transactions but others exist          | The table with zeros and the "no transactions in <previous month>" rule above        |
+| Some transactions cannot be converted                | The table, and above it the note "1 transaction in a currency we can't convert is not included." (or "3 transactions in currencies we can't convert are not included."). The count covers the two months of the comparison |
 | Exchange rates unavailable (502 `rates-unavailable`) | An error message saying rates are unavailable and a retry button. No partial numbers |
 | Any other error                                      | A generic error message and a retry button                                           |
 
@@ -74,6 +75,7 @@ Example for September (previous month August):
 - The user can move to the previous and next month and the table updates. "Next month" is disabled on the latest month with transactions
 - With no transactions the user sees an empty state pointing to the import, not a table of zeros
 - When rates are unavailable the user sees an error, never totals that leave out transactions
+- A transaction in a currency the rate service does not know does not break the page. It is left out of the totals, and a note above the table says how many (`unconvertedCount` of `monthComparisonSpec.md`). Without a count there is no note
 - A logged-out user cannot see the overview
 
 ## Out of scope

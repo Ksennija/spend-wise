@@ -1011,3 +1011,61 @@
 
 **Priority:** High
 **Type:** Negative / API
+
+---
+
+# Test Case 40: A transaction in a currency that cannot be converted is listed and counted
+
+**Preconditions:**
+
+- A user is logged in
+- The latest month has an income of 120.00, an expense of 72.18 and an expense of 4.90, in EUR. The 4.90 transaction is in a currency the rate service does not know, so the answer has `unconvertedCount` 1 and `convertedAmountCents` null for it
+
+**Test Data:**
+
+- None
+
+**Steps:**
+
+1. Open Transactions
+
+**Expected Result:**
+
+- All three transactions are listed, and the 4.90 one shows its own amount, "-€4.90"
+- The cards add up the other two: Money in "€120.00", Money out "€72.18" (1 transaction) and Net "+€47.82"
+- A note above the cards says "1 transaction in a currency we can't convert is not included."
+- With two such transactions the note says "2 transactions in currencies we can't convert are not included."
+- Typing "bank" in the search keeps the note and shows the cards for what is shown ("€0.00" and "0 transactions" for Money out)
+- When the older-rate note also applies, both notes are shown, the older rate first
+- A saved currency is kept: the page does not forget it because of this
+
+**Priority:** High
+**Type:** Negative / UI
+
+---
+
+# Test Case 41: No cards when none of the month's transactions can be converted
+
+**Preconditions:**
+
+- A user is logged in
+- Every transaction of the latest month is in a currency the rate service does not know, so the answer has `ratesAvailable` true, `unconvertedCount` equal to the number of transactions, and every `convertedAmountCents` null
+
+**Test Data:**
+
+- None
+
+**Steps:**
+
+1. Open Transactions
+
+**Expected Result:**
+
+- The complete list is shown, with each transaction's own amount
+- No cards are shown
+- The note "3 transactions in currencies we can't convert are not included." is shown (for three transactions)
+- The "Totals are unavailable" note and an error are not shown, because the rates were available
+- In a rate outage only the "Totals are unavailable" note is shown, never both notes
+
+**Priority:** Medium
+**Type:** Edge case / UI

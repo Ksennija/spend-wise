@@ -786,3 +786,33 @@
 
 **Priority:** High
 **Type:** Negative / API
+
+---
+
+# Test Case 32: The page says when transactions are left out
+
+**Preconditions:**
+
+- Same as Test Case 1
+- The answer has `unconvertedCount` 1 (a transaction in a currency the rate service does not know)
+
+**Test Data:**
+
+- None
+
+**Steps:**
+
+1. Click "Insights" in the nav bar
+
+**Expected Result:**
+
+- The headline and the table are shown as usual
+- A note above the table says "1 transaction in a currency we can't convert is not included."
+- With three such transactions it says "3 transactions in currencies we can't convert are not included."
+- The note is also shown when no spending changed, with "No spending changes compared to the same days last month."
+- When the older-rate note also applies, both notes are shown, the older rate first
+- Without a count, or with none left out, no note is shown
+- A saved currency is kept: the page does not forget it because of this
+
+**Priority:** Medium
+**Type:** Negative / UI
