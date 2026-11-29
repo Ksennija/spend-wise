@@ -355,6 +355,27 @@ describe("GET /api/transactions", () => {
       expect(res.body.code).toBe("invalid-currency");
     });
 
+    it("still returns the list, without converted amounts, when the rate service sends an answer that cannot be read", async () => {
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.transaction.createMany({
+        data: [tx("2026-08-10", -1000, FOREIGN), tx("2026-08-11", -200, HOME)].map((t) => ({ ...t, userId })),
+      });
+      const fetchMock = jest
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response("<html>Bad gateway</html>", { status: 200 }));
+
+      try {
+        const res = await agent.get(`/api/transactions?month=2026-08&currency=${HOME}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.ratesAvailable).toBe(false);
+        expect(res.body.transactions).toHaveLength(2);
+        expect(res.body.transactions.every((t: { convertedAmountCents: number | null }) => t.convertedAmountCents === null)).toBe(true);
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
     it("still returns the list, without converted amounts, when the rate service is down", async () => {
       const { agent, userId } = await loggedInAgent(USER_EMAIL);
       await prisma.transaction.createMany({

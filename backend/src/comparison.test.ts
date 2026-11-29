@@ -224,6 +224,28 @@ describe("GET /api/comparison", () => {
     }
   });
 
+  it("answers 502 rates-unavailable, not 500, when the rate service sends an answer that cannot be read", async () => {
+    const { agent, userId } = await loggedInAgent(USER_EMAIL);
+    // A day more than 7 days after the cached rate (2026-08-10), so no older rate can stand in for it.
+    await prisma.transaction.createMany({
+      data: [tx("2026-08-25", -1000, FOREIGN), tx("2026-08-26", -500, HOME)].map((t) => ({ ...t, userId })),
+    });
+    const fetchMock = jest
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response("<html>Bad gateway</html>", { status: 200 }));
+    const errorLog = jest.spyOn(console, "error").mockImplementation(() => {});
+
+    try {
+      const res = await agent.get(`/api/comparison?month=2026-08&currency=${HOME}`);
+
+      expect(res.status).toBe(502);
+      expect(res.body.code).toBe("rates-unavailable");
+    } finally {
+      fetchMock.mockRestore();
+      errorLog.mockRestore();
+    }
+  });
+
   it("still answers 400 invalid-currency when it is the requested currency that the rate service does not know", async () => {
     const UNKNOWN = "ZXE";
     const { agent, userId } = await loggedInAgent(USER_EMAIL);
