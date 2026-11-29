@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getComparison, type Comparison, type Totals } from "../api/comparison";
+import Card from "../components/Card/Card";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import ImportDialog from "../components/ImportDialog/ImportDialog";
 import Loading from "../components/Loading/Loading";
@@ -248,18 +249,16 @@ export default function OverviewPage() {
             />
           </div>
 
-          <article
-            className={cx(styles.card, styles.wide)}
-            aria-labelledby="overview-spending"
-          >
-            <div className={styles.between}>
-              <h2 id="overview-spending" className={styles.cardTitle}>
-                Spending this month
-              </h2>
+          <Card
+            as="article"
+            title="Spending this month"
+            className={styles.wide}
+            aside={
               <span className={styles.change}>
                 vs. {formatMonthName(view.data.previousMonth)}
               </span>
-            </div>
+            }
+          >
             <p className={styles.value}>
               {formatMoney(
                 view.data.current.spendingCents,
@@ -274,20 +273,18 @@ export default function OverviewPage() {
             >
               {formatSpendingPercent(view.data)}
             </p>
-          </article>
+          </Card>
 
-          <article
-            className={cx(styles.card, styles.wide)}
-            aria-labelledby="overview-recent"
-          >
-            <div className={styles.between}>
-              <h2 id="overview-recent" className={styles.cardTitle}>
-                Recent transactions
-              </h2>
+          <Card
+            as="article"
+            title="Recent transactions"
+            className={styles.wide}
+            aside={
               <Link to="/transactions">
                 See all <span aria-hidden="true">→</span>
               </Link>
-            </div>
+            }
+          >
             {recent.status === "loading" && <Loading inline announce={false} />}
             {recent.status === "error" && (
               <p role="alert" className={styles.change}>
@@ -300,7 +297,7 @@ export default function OverviewPage() {
             {recent.status === "ready" && recent.transactions.length > 0 && (
               <TransactionList transactions={recent.transactions} />
             )}
-          </article>
+          </Card>
 
           {highlight && (
             <p className={styles.highlight}>
