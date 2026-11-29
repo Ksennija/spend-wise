@@ -47,14 +47,20 @@ export async function getMonthlyComparison(
   );
   const currency = requestedCurrency?.toUpperCase() ?? mostCommonCurrency(rows) ?? DEFAULT_CURRENCY;
 
-  const converted = (await convertRowsToCurrency(rows, currency, fetchRates)).map(
-    ({ row, amountCents, approximate }) => ({
-      month: row.date.slice(0, 7),
-      amountCents,
-      approximate,
-      // Money in that is not income (a refund) gives spending back instead of adding income.
-      isRefund: row.amountCents > 0 && categorize(row) !== 'income',
-    }),
+  // A row in a currency the rate service does not know has no converted amount and is left out.
+  const converted = (await convertRowsToCurrency(rows, currency, fetchRates)).flatMap(
+    ({ row, amountCents, approximate }) =>
+      amountCents === null
+        ? []
+        : [
+            {
+              month: row.date.slice(0, 7),
+              amountCents,
+              approximate,
+              // Money in that is not income (a refund) gives spending back instead of adding income.
+              isRefund: row.amountCents > 0 && categorize(row) !== 'income',
+            },
+          ],
   );
 
   const totalsOf = (m: string) => {

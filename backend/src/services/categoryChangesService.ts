@@ -39,13 +39,12 @@ export async function getCategoryChanges(
   const rows = await findTransactionsInRange(userId, previous.start, current.end);
   const currency = requestedCurrency?.toUpperCase() ?? mostCommonCurrency(rows) ?? DEFAULT_CURRENCY;
 
-  const converted = (await convertRowsToCurrency(rows, currency, fetchRates)).map(
-    ({ row, amountCents, approximate }) => ({
-      date: row.date,
-      category: categorize(row),
-      amountCents,
-      approximate,
-    }),
+  // A row in a currency the rate service does not know has no converted amount and is left out.
+  const converted = (await convertRowsToCurrency(rows, currency, fetchRates)).flatMap(
+    ({ row, amountCents, approximate }) =>
+      amountCents === null
+        ? []
+        : [{ date: row.date, category: categorize(row), amountCents, approximate }],
   );
 
   const within = (window: { start: string; end: string }) =>
