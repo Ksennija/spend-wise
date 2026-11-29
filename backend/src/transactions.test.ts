@@ -7,6 +7,10 @@ import { pool } from "./db/pool.js";
 const USER_EMAIL = "transactions-a@example.com";
 const OTHER_USER_EMAIL = "transactions-b@example.com";
 const PASSWORD = "ValidPass123";
+
+// ZXB is the home currency and ZXA a foreign one, so the tests never touch real cached rates.
+const HOME = "ZVB";
+const FOREIGN = "ZVA";
 const UNAUTHENTICATED = { code: "unauthenticated", message: "Not logged in" };
 
 function tx(date: string, amountCents: number, currency = "EUR", counterparty = "Shop") {
@@ -32,6 +36,7 @@ describe("GET /api/transactions", () => {
     }
     // Transactions are removed with their user (cascade delete).
     await prisma.user.deleteMany({ where: { email: { in: [USER_EMAIL, OTHER_USER_EMAIL] } } });
+    await prisma.exchangeRate.deleteMany({ where: { base: FOREIGN } });
   });
 
   afterAll(async () => {
@@ -109,18 +114,27 @@ describe("GET /api/transactions", () => {
     expect(res.body.transactions.map((t: { date: string }) => t.date)).toEqual(["2026-08-31", "2026-08-01"]);
   });
 
-  it("keeps the original currency of each transaction, without converting", async () => {
+  it("keeps the original amount and currency of each transaction next to the converted amount", async () => {
     const { agent, userId } = await loggedInAgent(USER_EMAIL);
+    await prisma.exchangeRate.create({
+      data: { date: new Date("2026-08-05T00:00:00Z"), base: FOREIGN, quote: HOME, rate: 2 },
+    });
     await prisma.transaction.createMany({
-      data: [tx("2026-08-05", -1000, "USD"), tx("2026-08-06", -1000, "EUR")].map((t) => ({ ...t, userId })),
+      data: [tx("2026-08-05", -1000, FOREIGN), tx("2026-08-06", -1000, HOME)].map((t) => ({ ...t, userId })),
     });
 
-    const res = await agent.get("/api/transactions?month=2026-08");
+    const res = await agent.get(`/api/transactions?month=2026-08&currency=${HOME}`);
 
     expect(res.status).toBe(200);
-    expect(res.body.transactions.map((t: { amountCents: number; currency: string }) => [t.amountCents, t.currency])).toEqual([
-      [-1000, "EUR"],
-      [-1000, "USD"],
+    expect(
+      res.body.transactions.map((t: { amountCents: number; currency: string; convertedAmountCents: number }) => [
+        t.amountCents,
+        t.currency,
+        t.convertedAmountCents,
+      ]),
+    ).toEqual([
+      [-1000, HOME, -1000],
+      [-1000, FOREIGN, -2000],
     ]);
   });
 
@@ -233,5 +247,86 @@ describe("GET /api/transactions", () => {
 
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ code: "server-error", message: "Something went wrong" });
+  });
+
+  describe("with a currency", () => {
+    it("converts each amount into the currency from the query, case-insensitively", async () => {
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.exchangeRate.create({
+        data: { date: new Date("2026-08-10T00:00:00Z"), base: FOREIGN, quote: HOME, rate: 3 },
+      });
+      await prisma.transaction.createMany({
+        data: [tx("2026-08-10", -1000, FOREIGN), tx("2026-08-11", -200, HOME)].map((t) => ({ ...t, userId })),
+      });
+
+      const res = await agent.get(`/api/transactions?month=2026-08&currency=${HOME.toLowerCase()}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.currency).toBe(HOME);
+      expect(res.body.ratesAvailable).toBe(true);
+      expect(res.body.transactions.map((t: { amountCents: number; currency: string; convertedAmountCents: number }) => [
+        t.amountCents,
+        t.currency,
+        t.convertedAmountCents,
+      ])).toEqual([
+        [-200, HOME, -200],
+        [-1000, FOREIGN, -3000],
+      ]);
+    });
+
+    it("picks the most common currency itself when the query has none", async () => {
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.transaction.createMany({
+        data: [tx("2026-08-10", -1000, HOME), tx("2026-08-11", -200, HOME)].map((t) => ({ ...t, userId })),
+      });
+
+      const res = await agent.get("/api/transactions?month=2026-08");
+
+      expect(res.body.currency).toBe(HOME);
+    });
+
+    it("rejects a malformed currency with 400 invalid-currency", async () => {
+      const { agent } = await loggedInAgent(USER_EMAIL);
+
+      const res = await agent.get("/api/transactions?month=2026-08&currency=EURO");
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("invalid-currency");
+    });
+
+    it("rejects a currency given twice with 400 invalid-currency", async () => {
+      const { agent } = await loggedInAgent(USER_EMAIL);
+
+      const res = await agent.get("/api/transactions?month=2026-08&currency=EUR&currency=USD");
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("invalid-currency");
+    });
+
+    it("rejects a currency the rate service does not know with 400 invalid-currency", async () => {
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.transaction.createMany({ data: [{ ...tx("2026-08-10", -1000, FOREIGN), userId }] });
+      jest.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 422 }));
+
+      const res = await agent.get("/api/transactions?month=2026-08&currency=ZVC");
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("invalid-currency");
+    });
+
+    it("still returns the list, without converted amounts, when the rate service is down", async () => {
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.transaction.createMany({
+        data: [tx("2026-08-10", -1000, FOREIGN), tx("2026-08-11", -200, HOME)].map((t) => ({ ...t, userId })),
+      });
+      jest.spyOn(globalThis, "fetch").mockRejectedValue(new Error("network down"));
+
+      const res = await agent.get(`/api/transactions?month=2026-08&currency=${HOME}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.ratesAvailable).toBe(false);
+      expect(res.body.transactions).toHaveLength(2);
+      expect(res.body.transactions.every((t: { convertedAmountCents: number | null }) => t.convertedAmountCents === null)).toBe(true);
+    });
   });
 });

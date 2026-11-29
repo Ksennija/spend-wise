@@ -5,8 +5,8 @@ import type { FetchRates } from './frankfurterClient.js';
 import { RateServiceError } from './currencyConversionService.js';
 
 // Unusual codes so the tests never touch real cached rates.
-const TARGET = 'ZXB';
-const FOREIGN = 'ZXA';
+const TARGET = 'ZUB';
+const FOREIGN = 'ZUA';
 
 function fakeApi(rates: Record<string, number>) {
   const calls: [string, string, string, string][] = [];
