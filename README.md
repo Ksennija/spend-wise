@@ -145,6 +145,21 @@ With `NODE_ENV=production` the session cookie is `secure`, so the browser only k
    - A blank page or a message "Something went wrong" usually means the backend is not running or `DATABASE_URL` is wrong. Check the `[backend]` lines in the terminal.
    - A message that exchange rates are unavailable means the backend cannot reach the Frankfurter API and has no recent cached rate. Check your internet connection and try again.
 
+## Deploying on Render
+
+`render.yaml` describes two services: `spendwise-api` (the backend, a Web Service) and `spendwise-web` (the frontend, a Static Site). The browser only talks to the frontend address. A rewrite rule in `render.yaml` passes `/api/*` on to the backend, so the session cookie stays on one address and no CORS setup is needed. The database stays on Supabase.
+
+1. **Get the database URL.** In the Supabase dashboard, open **Connect** and copy the **Session pooler** connection string (port 5432). Do not use the direct host: it is IPv6-only and Render cannot reach it. Do not use the transaction pooler (port 6543): it can break Prisma's prepared statements.
+2. **Create the services.** In Render choose **New**, then **Blueprint**, pick this GitHub repository and the `main` branch. Render reads `render.yaml` and creates both services.
+3. **Set `DATABASE_URL`.** Render asks for it for `spendwise-api`. Paste the pooler string. `SESSION_SECRET` is generated for you, `TRUST_PROXY=1` is already set (see "Behind a proxy"), and nothing else is needed.
+4. **Check the backend address.** When `spendwise-api` is live, Render shows its address. If it is not `https://spendwise-api.onrender.com`, change the destination of the `/api/*` rule in `render.yaml` (or in the Redirects/Rewrites tab of `spendwise-web`) and deploy again.
+
+Every deploy of the backend runs `prisma migrate deploy` in the build, so new migrations are applied before the new version starts. It only applies committed migrations and never resets data.
+
+**How to know it worked:** the `spendwise-api` log ends with `Backend listening on http://localhost:<port>` and no `Warning:` line. Open the address of `spendwise-web`, sign up, import `spec/samples/bank-export-sample.csv`, refresh the page on **Transactions** (it still opens), and sign out.
+
+On Render's free plan the backend goes to sleep after a while without requests, so the first request after a pause takes about a minute.
+
 ## Other commands
 
 - `pnpm test`: run the tests of both projects
