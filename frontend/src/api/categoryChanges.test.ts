@@ -77,6 +77,7 @@ describe("getCategoryChanges", () => {
           { category: "other", direction: "down", amountCents: 2500 },
         ],
         ratesApproximate: false,
+        unconvertedCount: 0,
       },
     });
   });
@@ -143,4 +144,23 @@ describe("getCategoryChanges", () => {
       message: "Something went wrong",
     });
   });
+
+  it("passes on how many transactions were left out because their currency cannot be converted", async () => {
+    mockFetchResponse(200, { ...BODY, unconvertedCount: 2 });
+
+    const result = await getCategoryChanges();
+
+    expect(result).toMatchObject({ ok: true, categoryChanges: { unconvertedCount: 2 } });
+  });
+
+  it.each([[undefined], [null], [-1], [1.5], ["2"], [true]])(
+    "counts none when the server sends %p as the unconverted count",
+    async (value) => {
+      mockFetchResponse(200, { ...BODY, unconvertedCount: value });
+
+      const result = await getCategoryChanges();
+
+      expect(result).toMatchObject({ ok: true, categoryChanges: { unconvertedCount: 0 } });
+    },
+  );
 });
