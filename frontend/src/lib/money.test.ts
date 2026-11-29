@@ -1,4 +1,4 @@
-import { formatMoney, formatSignedMoney } from "./money";
+import { formatMoney, formatSignedMoney, formatWholeMoney } from "./money";
 
 describe("formatMoney", () => {
   it("formats cents in the currency, with thousands separators", () => {
@@ -24,5 +24,24 @@ describe("formatSignedMoney", () => {
 
   it("shows zero without a sign", () => {
     expect(formatSignedMoney(0, "EUR")).toBe("€0.00");
+  });
+});
+
+describe("formatWholeMoney", () => {
+  it("shows whole units with no decimals", () => {
+    expect(formatWholeMoney(2500, "EUR")).toBe("€25");
+    expect(formatWholeMoney(320000, "USD")).toBe("$3,200");
+  });
+
+  it("rounds half away from zero", () => {
+    expect(formatWholeMoney(5995, "EUR")).toBe("€60");
+    expect(formatWholeMoney(150, "EUR")).toBe("€2");
+    expect(formatWholeMoney(50, "EUR")).toBe("€1");
+    expect(formatWholeMoney(49, "EUR")).toBe("€0");
+  });
+
+  it("shows a minus for a negative amount, and no sign for a positive one", () => {
+    expect(formatWholeMoney(-6000, "EUR")).toBe("-€60");
+    expect(formatWholeMoney(6000, "EUR")).toBe("€60");
   });
 });

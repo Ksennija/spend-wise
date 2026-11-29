@@ -19,6 +19,7 @@ import {
 import { useCurrency } from "../hooks/useCurrency";
 import { useCurrencySync } from "../hooks/useCurrencySync";
 import { useRecentTransactions } from "../hooks/useRecentTransactions";
+import { formatMoney } from "../lib/money";
 import { formatMonthName } from "../lib/months";
 import styles from "./OverviewPage.module.scss";
 
@@ -27,13 +28,6 @@ const RATES_UNAVAILABLE_MESSAGE =
 
 function cx(...names: Array<string | false | undefined>) {
   return names.filter(Boolean).join(" ");
-}
-
-// Formatting only: the amounts and changes themselves are calculated by the server.
-function formatMoney(cents: number, currency: string): string {
-  return new Intl.NumberFormat("en-US", { style: "currency", currency }).format(
-    cents / 100
-  );
 }
 
 function isEmpty(totals: Totals): boolean {
