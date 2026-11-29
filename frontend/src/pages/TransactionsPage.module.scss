@@ -1,24 +1,4 @@
-@use "../styles/mixins" as m;
-
 // Layout and values follow frontend/design/transactions.html and the Overview.
-
-// The white card that holds the toolbar and the list.
-.card {
-  @include m.card;
-}
-
-// The heading of the card, with the count on its right.
-.cardHead {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-4);
-}
-
-.cardTitle {
-  margin: 0;
-  font-size: var(--text-lg);
-}
 
 .count {
   color: var(--muted-strong);
