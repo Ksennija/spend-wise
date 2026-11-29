@@ -13,6 +13,7 @@ describe("totalTransactions", () => {
       netCents: 220771,
       inCount: 1,
       outCount: 5,
+      unconvertedCount: 0,
     });
   });
 
@@ -31,6 +32,7 @@ describe("totalTransactions", () => {
       netCents: 0,
       inCount: 0,
       outCount: 0,
+      unconvertedCount: 0,
     });
   });
 
@@ -41,6 +43,7 @@ describe("totalTransactions", () => {
       netCents: 0,
       inCount: 0,
       outCount: 0,
+      unconvertedCount: 0,
     });
   });
 
@@ -49,8 +52,33 @@ describe("totalTransactions", () => {
     expect(totalTransactions([t(10), t(20)])?.inCents).toBe(30);
   });
 
-  it("cannot give totals when one transaction has no converted amount", () => {
-    expect(totalTransactions([t(100), t(null)])).toBeNull();
-    expect(totalTransactions([t(100), t(undefined)])).toBeNull();
+  it("adds up the others and counts a transaction that has no converted amount", () => {
+    expect(totalTransactions([t(100), t(null), t(-40)])).toEqual({
+      inCents: 100,
+      outCents: 40,
+      netCents: 60,
+      inCount: 1,
+      outCount: 1,
+      unconvertedCount: 1,
+    });
+  });
+
+  it("counts a missing converted amount the same as a null one", () => {
+    expect(totalTransactions([t(100), t(undefined)])).toMatchObject({ inCents: 100, unconvertedCount: 1 });
+  });
+
+  it("counts every transaction when none has a converted amount, and the totals are zero", () => {
+    expect(totalTransactions([t(null), t(undefined), t(null)])).toEqual({
+      inCents: 0,
+      outCents: 0,
+      netCents: 0,
+      inCount: 0,
+      outCount: 0,
+      unconvertedCount: 3,
+    });
+  });
+
+  it("does not count a transaction of zero as unconverted", () => {
+    expect(totalTransactions([t(0)])).toMatchObject({ unconvertedCount: 0 });
   });
 });
