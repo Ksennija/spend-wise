@@ -1,12 +1,20 @@
 @use "../../styles/mixins" as m;
 
-// Values follow the cards in frontend/design/insights.html.
+// Values follow the cards in frontend/design/insights.html, overview.html and transactions.html.
 
 .card {
   @include m.card;
 }
 
+// The heading with, optionally, something on its right. The space under it belongs to the content.
+.head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+}
+
 .title {
-  margin: 0 0 var(--space-4);
+  margin: 0;
   font-size: var(--text-lg);
 }
