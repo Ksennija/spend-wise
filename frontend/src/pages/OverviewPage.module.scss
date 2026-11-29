@@ -32,10 +32,6 @@
   }
 }
 
-.card {
-  @include m.card;
-}
-
 .wide {
   margin-top: 18px;
 }
@@ -62,18 +58,6 @@
 
 .bad {
   color: var(--red);
-}
-
-.between {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: var(--space-3);
-}
-
-.cardTitle {
-  margin: 0;
-  font-size: var(--text-lg);
 }
 
 .highlight {

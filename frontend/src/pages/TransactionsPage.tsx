@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getTransactions, type Transaction } from "../api/transactions";
+import Card from "../components/Card/Card";
 import CategoryFilter from "../components/CategoryFilter/CategoryFilter";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import Loading from "../components/Loading/Loading";
@@ -170,17 +171,16 @@ export default function TransactionsPage() {
       {view.status === "loading" && !shown && <Loading />}
 
       {shown && (
-        <section className={styles.card} aria-labelledby="transactions-card">
-          <div className={styles.cardHead}>
-            <h2 id="transactions-card" className={styles.cardTitle}>
-              All transactions
-            </h2>
-            {monthHasTransactions && (
+        <Card
+          title="All transactions"
+          aside={
+            monthHasTransactions ? (
               <span className={styles.count} aria-live="polite">
                 {describeCount(visible.length, view.data.transactions.length)}
               </span>
-            )}
-          </div>
+            ) : undefined
+          }
+        >
 
           <div className={styles.tools}>
             <SearchBox
@@ -217,7 +217,7 @@ export default function TransactionsPage() {
           )}
 
           {visible.length > 0 && <TransactionList transactions={visible} />}
-        </section>
+        </Card>
       )}
     </div>
   );
