@@ -5,6 +5,8 @@ services:
   - type: web
     name: spendwise-api
     runtime: node
+    # Without a plan Render picks a paid one for a Blueprint service, which needs a card.
+    plan: free
     # --prod=false: Render sets NODE_ENV=production, which would skip tsc and prisma (dev dependencies).
     # migrate deploy applies the committed migrations only; it never resets or drops data.
     buildCommand: >-
