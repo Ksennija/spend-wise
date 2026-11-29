@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getTransactions, type Transaction } from "../api/transactions";
 import CategoryFilter from "../components/CategoryFilter/CategoryFilter";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
+import Loading from "../components/Loading/Loading";
 import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
 import SearchBox from "../components/SearchBox/SearchBox";
@@ -165,11 +166,7 @@ export default function TransactionsPage() {
         <ErrorMessage message={view.message} onRetry={() => load(requested)} />
       )}
 
-      {view.status === "loading" && !shown && (
-        <p role="status" className={styles.message}>
-          Loading…
-        </p>
-      )}
+      {view.status === "loading" && !shown && <Loading />}
 
       {shown && (
         <section className={styles.card} aria-labelledby="transactions-card">
@@ -199,11 +196,7 @@ export default function TransactionsPage() {
 
           <TransactionTabs value={type} onChange={setType} />
 
-          {view.status === "loading" && (
-            <p role="status" className={styles.note}>
-              Loading…
-            </p>
-          )}
+          {view.status === "loading" && <Loading inline />}
 
           {view.status === "ready" && view.data.transactions.length === 0 && (
             <p className={styles.note}>{`No transactions in ${formatMonth(

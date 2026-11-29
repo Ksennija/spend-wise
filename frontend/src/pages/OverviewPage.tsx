@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { getComparison, type Comparison, type Totals } from "../api/comparison";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import ImportDialog from "../components/ImportDialog/ImportDialog";
+import Loading from "../components/Loading/Loading";
 import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
@@ -198,11 +199,7 @@ export default function OverviewPage() {
 
       {shown?.ratesApproximate && <RatesNotice />}
 
-      {(view.status === "loading" || rejectedCurrency) && (
-        <p role="status" className={styles.message}>
-          Loading…
-        </p>
-      )}
+      {(view.status === "loading" || rejectedCurrency) && <Loading />}
 
       {view.status === "ready" && !noTransactions && (
         <>
@@ -290,9 +287,7 @@ export default function OverviewPage() {
                 See all <span aria-hidden="true">→</span>
               </Link>
             </div>
-            {recent.status === "loading" && (
-              <p className={styles.change}>Loading…</p>
-            )}
+            {recent.status === "loading" && <Loading inline announce={false} />}
             {recent.status === "error" && (
               <p role="alert" className={styles.change}>
                 Recent transactions could not be loaded.
