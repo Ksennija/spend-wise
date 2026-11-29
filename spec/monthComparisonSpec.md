@@ -70,7 +70,7 @@ Success body:
 - **Income:** the sum of the other money in. Reimbursements and salary count as income, refunds do not
 - **Net:** income minus spending, negative when spending is higher
 - **Change:** current minus previous, in cents, for spending, income and net
-- **Percent:** `(current - previous) / previous * 100`, rounded to one decimal, for spending and income. `null` when the previous month's value is 0
+- **Percent:** `(current - previous) / previous * 100`, rounded to one decimal, for spending and income. `null` when the previous month's value is 0 or below 0. Spending is below 0 when the refunds of a month are higher than its purchases, and dividing by it would turn a rise into a "decrease" (previous -1.00, current 2.00 would give -300%). The change in cents is still reported
 - **Conversion:** each transaction is converted on its own with the rate of its booking day and rounded to whole cents (half away from zero), then the results are summed. A month's totals therefore do not change when rates move later, except for a day that used an older rate (`ratesApproximate` is `true`): its real rate replaces the older one on the next successful call. Transactions already in the reporting currency are not converted
 - **Money:** all amounts are integer cents. Only percentages are decimal
 

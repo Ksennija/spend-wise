@@ -67,6 +67,36 @@ describe('compareTotals', () => {
     expect(change.incomePercent).toBeNull();
     expect(change.spendingCents).toBe(2000);
   });
+
+  describe('when the previous value was below zero (refunds higher than purchases)', () => {
+    const refundedMonth = { spendingCents: -100, incomeCents: 30000, netCents: 30100 };
+
+    it('has no percentage, instead of one with the wrong sign', () => {
+      // Spending went from -1.00 to 2.00: it rose, so it must not be reported as -300%.
+      const current = { spendingCents: 200, incomeCents: 30000, netCents: 29800 };
+
+      const change = compareTotals(current, refundedMonth);
+
+      expect(change.spendingPercent).toBeNull();
+    });
+
+    it('still reports the change in cents', () => {
+      const current = { spendingCents: 200, incomeCents: 30000, netCents: 29800 };
+
+      const change = compareTotals(current, refundedMonth);
+
+      expect(change.spendingCents).toBe(300);
+      expect(change.netCents).toBe(-300);
+    });
+
+    it('does not affect the percentage of a value that was above zero', () => {
+      const current = { spendingCents: 200, incomeCents: 33000, netCents: 32800 };
+
+      const change = compareTotals(current, refundedMonth);
+
+      expect(change.incomePercent).toBe(10);
+    });
+  });
 });
 
 describe('month helpers', () => {

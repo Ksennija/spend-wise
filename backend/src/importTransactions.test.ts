@@ -83,6 +83,22 @@ describe("POST /api/transactions/import", () => {
     expect(await transactionCount(OTHER_USER_EMAIL)).toBe(36);
   });
 
+  it("imports the other rows and rejects only the row whose amount is too large for the database, instead of failing", async () => {
+    const agent = await loggedInAgent(USER_EMAIL);
+    const hugeRow = "02.08.2026;02.08.2026;Landlord;Rent;99999999999,99;IDR;0";
+
+    const res = await upload(agent, [HEADER, VALID_ROW, hugeRow].join("\n"));
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      code: "imported",
+      imported: 1,
+      duplicates: 0,
+      rejected: [{ row: 3, reason: "amount-too-large" }],
+    });
+    expect(await transactionCount(USER_EMAIL)).toBe(1);
+  });
+
   it("imports the valid rows and reports the rejected ones with row numbers", async () => {
     const agent = await loggedInAgent(USER_EMAIL);
     const file = [

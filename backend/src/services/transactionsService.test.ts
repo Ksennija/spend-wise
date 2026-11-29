@@ -208,4 +208,64 @@ describe('getMonthlyTransactions', () => {
 
     expect(result.unconvertedCount).toBe(0);
   });
+
+  describe('without conversion (convert: false)', () => {
+    it('returns the rows with their own amounts and no converted amounts, and asks the rate service for nothing', async () => {
+      await prisma.transaction.createMany({
+        data: [
+          tx(userId, '2026-08-01', -100, FOREIGN, 'REWE Markt'),
+          tx(userId, '2026-08-02', -200, HOME, 'Netflix'),
+        ],
+      });
+      const api = fakeApi({ '2026-08-01': 2 });
+
+      const result = await getMonthlyTransactions(userId, '2026-08', HOME, api.fetchRates, { convert: false });
+
+      expect(api.calls).toHaveLength(0);
+      expect(result.ratesAvailable).toBe(false);
+      expect(result.ratesApproximate).toBe(false);
+      expect(result.unconvertedCount).toBe(0);
+      expect(result.currency).toBe(HOME);
+      expect(result.transactions.map((t) => [t.counterparty, t.amountCents, t.currency, t.category, t.convertedAmountCents])).toEqual([
+        ['Netflix', -200, HOME, 'subscriptions', null],
+        ['REWE Markt', -100, FOREIGN, 'groceries', null],
+      ]);
+    });
+
+    it('is not affected by a rate outage or by a currency the rate service does not know', async () => {
+      const UNKNOWN = 'ZWD';
+      await prisma.transaction.createMany({
+        data: [tx(userId, '2026-08-01', -100, UNKNOWN), tx(userId, '2026-08-02', -200, FOREIGN)],
+      });
+      const failing: FetchRates = async (base, quote) => {
+        if (base === UNKNOWN) throw new InvalidCurrencyError(`Unsupported currency: ${base}/${quote}`);
+        throw new RateServiceError('down');
+      };
+
+      const result = await getMonthlyTransactions(userId, '2026-08', HOME, failing, { convert: false });
+
+      expect(result.transactions).toHaveLength(2);
+    });
+
+    it('still picks the most common currency of the month for its answer', async () => {
+      await prisma.transaction.createMany({
+        data: [tx(userId, '2026-08-01', -100, FOREIGN), tx(userId, '2026-08-02', -200, FOREIGN), tx(userId, '2026-08-03', -300, HOME)],
+      });
+
+      const result = await getMonthlyTransactions(userId, '2026-08', undefined, fakeApi({}).fetchRates, { convert: false });
+
+      expect(result.currency).toBe(FOREIGN);
+    });
+
+    it('converts as usual when convert is true or left out', async () => {
+      await prisma.transaction.createMany({ data: [tx(userId, '2026-08-01', -100, FOREIGN)] });
+      const api = fakeApi({ '2026-08-01': 2 });
+
+      const withTrue = await getMonthlyTransactions(userId, '2026-08', HOME, api.fetchRates, { convert: true });
+      const without = await getMonthlyTransactions(userId, '2026-08', HOME, fakeApi({ '2026-08-01': 2 }).fetchRates);
+
+      expect(withTrue.transactions[0]!.convertedAmountCents).toBe(-200);
+      expect(without.transactions[0]!.convertedAmountCents).toBe(-200);
+    });
+  });
 });

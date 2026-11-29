@@ -63,8 +63,8 @@ describe('categorize', () => {
   });
 
   it('lets the rule higher in the list win', () => {
-    // Amazon is shopping, salary is income, and income is listed first.
-    expect(categorize(text('Amazon', 'Salary'))).toBe('income');
+    // Amazon is shopping, salary is income, and income is listed first. This holds for money coming in.
+    expect(categorize(text('Amazon', 'Salary', 100))).toBe('income');
   });
 
   it('keeps a refund that matches a shop in the shop category', () => {
@@ -112,5 +112,27 @@ describe('rules', () => {
         expect(keyword.trim()).not.toBe('');
       }
     }
+  });
+
+  describe('money going out is never income', () => {
+    it('does not give "income" to a payment that matches an income word', () => {
+      expect(categorize(text('Acme GmbH', 'Invoice 4711', -5000))).toBe('other');
+      expect(categorize(text('Anna Weber', 'Salary advance paid back', -30000))).toBe('other');
+      expect(categorize(text('Local Shop', 'Reimbursement of the deposit', -8500))).toBe('other');
+    });
+
+    it('tries the later rules when the income rule is skipped', () => {
+      expect(categorize(text('Acme GmbH', 'Amazon order', -100))).toBe('shopping');
+      expect(categorize(text('Salary', 'Rent August', -110000))).toBe('housing');
+    });
+
+    it('still gives "income" to the same words when money comes in', () => {
+      expect(categorize(text('Acme GmbH', 'Invoice 4711', 5000))).toBe('income');
+      expect(categorize(text('Anna Weber', 'Salary advance paid back', 30000))).toBe('income');
+    });
+
+    it('keeps "income" for an amount of zero that matches an income word, as before', () => {
+      expect(categorize(text('Acme GmbH', 'Salary', 0))).toBe('income');
+    });
   });
 });

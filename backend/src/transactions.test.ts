@@ -76,6 +76,23 @@ describe("GET /api/transactions", () => {
     ]);
   });
 
+  it("gives money going out the other category, not income, when its words match an income rule", async () => {
+    const { agent, userId } = await loggedInAgent(USER_EMAIL);
+    await prisma.transaction.createMany({
+      data: [
+        { ...tx("2026-08-10", -5000, "EUR", "Acme GmbH"), userId },
+        { ...tx("2026-08-11", 5000, "EUR", "Acme GmbH"), userId },
+      ],
+    });
+
+    const res = await agent.get("/api/transactions?month=2026-08");
+
+    expect(res.body.transactions.map((t: { amountCents: number; category: string }) => [t.amountCents, t.category])).toEqual([
+      [5000, "income"],
+      [-5000, "other"],
+    ]);
+  });
+
   it("gives every transaction a category from the rules", async () => {
     const { agent, userId } = await loggedInAgent(USER_EMAIL);
     const row = (counterparty: string, details: string, amountCents: number) => ({
@@ -355,6 +372,27 @@ describe("GET /api/transactions", () => {
       expect(res.body.code).toBe("invalid-currency");
     });
 
+    it("still returns the list, without converted amounts, when the rate service sends an answer that cannot be read", async () => {
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.transaction.createMany({
+        data: [tx("2026-08-10", -1000, FOREIGN), tx("2026-08-11", -200, HOME)].map((t) => ({ ...t, userId })),
+      });
+      const fetchMock = jest
+        .spyOn(globalThis, "fetch")
+        .mockResolvedValue(new Response("<html>Bad gateway</html>", { status: 200 }));
+
+      try {
+        const res = await agent.get(`/api/transactions?month=2026-08&currency=${HOME}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.ratesAvailable).toBe(false);
+        expect(res.body.transactions).toHaveLength(2);
+        expect(res.body.transactions.every((t: { convertedAmountCents: number | null }) => t.convertedAmountCents === null)).toBe(true);
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
     it("still returns the list, without converted amounts, when the rate service is down", async () => {
       const { agent, userId } = await loggedInAgent(USER_EMAIL);
       await prisma.transaction.createMany({
@@ -368,6 +406,88 @@ describe("GET /api/transactions", () => {
       expect(res.body.ratesAvailable).toBe(false);
       expect(res.body.transactions).toHaveLength(2);
       expect(res.body.transactions.every((t: { convertedAmountCents: number | null }) => t.convertedAmountCents === null)).toBe(true);
+    });
+  });
+
+  describe("without conversion (convert=false)", () => {
+    it("returns the rows without converted amounts and does not ask the rate service for anything", async () => {
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.transaction.createMany({
+        data: [tx("2026-08-10", -1000, FOREIGN), tx("2026-08-11", -200, HOME)].map((t) => ({ ...t, userId })),
+      });
+      const fetchMock = mockRateServiceWithUnknown("ZVD");
+
+      try {
+        const res = await agent.get(`/api/transactions?month=2026-08&currency=${HOME}&convert=false`);
+
+        expect(res.status).toBe(200);
+        expect(fetchMock).not.toHaveBeenCalled();
+        expect(res.body.ratesAvailable).toBe(false);
+        expect(res.body.unconvertedCount).toBe(0);
+        expect(
+          res.body.transactions.map((t: { amountCents: number; currency: string; convertedAmountCents: number | null }) => [
+            t.amountCents,
+            t.currency,
+            t.convertedAmountCents,
+          ]),
+        ).toEqual([
+          [-200, HOME, null],
+          [-1000, FOREIGN, null],
+        ]);
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
+    it("is not broken by a stored currency the rate service does not know", async () => {
+      const UNKNOWN = "ZVD";
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.transaction.createMany({
+        data: [tx("2026-08-10", -1000, HOME), tx("2026-08-11", -500, UNKNOWN)].map((t) => ({ ...t, userId })),
+      });
+      const fetchMock = mockRateServiceWithUnknown(UNKNOWN);
+
+      try {
+        const res = await agent.get("/api/transactions?month=2026-08&convert=false");
+
+        expect(res.status).toBe(200);
+        expect(res.body.transactions).toHaveLength(2);
+        expect(fetchMock).not.toHaveBeenCalled();
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
+    it("converts as usual with convert=true", async () => {
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.exchangeRate.create({
+        data: { date: new Date("2026-08-10T00:00:00Z"), base: FOREIGN, quote: HOME, rate: 3 },
+      });
+      await prisma.transaction.createMany({ data: [{ ...tx("2026-08-10", -1000, FOREIGN), userId }] });
+
+      const res = await agent.get(`/api/transactions?month=2026-08&currency=${HOME}&convert=true`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.ratesAvailable).toBe(true);
+      expect(res.body.transactions[0].convertedAmountCents).toBe(-3000);
+    });
+
+    it.each([["yes"], ["1"], ["FALSE"], [""]])("rejects convert=%p with 400 invalid-convert", async (value) => {
+      const { agent } = await loggedInAgent(USER_EMAIL);
+
+      const res = await agent.get(`/api/transactions?month=2026-08&convert=${value}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ code: "invalid-convert", message: "convert must be true or false" });
+    });
+
+    it("rejects convert given twice with 400 invalid-convert", async () => {
+      const { agent } = await loggedInAgent(USER_EMAIL);
+
+      const res = await agent.get("/api/transactions?month=2026-08&convert=false&convert=true");
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("invalid-convert");
     });
   });
 });

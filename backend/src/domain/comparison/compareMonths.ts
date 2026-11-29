@@ -4,7 +4,7 @@ export type Change = {
   spendingCents: number;
   incomeCents: number;
   netCents: number;
-  spendingPercent: number | null; // null when the previous month had none to compare with
+  spendingPercent: number | null; // null when the previous month had none (zero or less) to compare with
   incomePercent: number | null;
 };
 
@@ -21,8 +21,11 @@ export function summarize(amountsCents: number[], refundsCents: number[] = []): 
   return { spendingCents, incomeCents, netCents: incomeCents - spendingCents };
 }
 
+// The change as a percent of the previous value. There is none when the previous value is zero, and
+// none when it is below zero (the refunds of a month were higher than its purchases): dividing by a
+// negative number turns an increase into a "decrease".
 function percentChange(current: number, previous: number): number | null {
-  if (previous === 0) return null;
+  if (previous <= 0) return null;
   return Math.round(((current - previous) / previous) * 1000) / 10;
 }
 

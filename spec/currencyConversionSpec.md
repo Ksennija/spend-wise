@@ -41,6 +41,7 @@ Service: `src/services/currencyConversionService.ts`. Dates are `YYYY-MM-DD`. Cu
 | API answers 422 (unknown currency) | `InvalidCurrencyError` |
 | API unreachable, times out (10 s) or answers 429, 5xx or any other non-OK status | `RateServiceError` |
 | API response has no rate for a requested day | `RateServiceError` naming the days |
+| API answers 200 with a body that cannot be used: not valid JSON (such as an HTML error page), not a list, or an entry without a `YYYY-MM-DD` date or with a rate that is not a number above zero | `RateServiceError`. A rate of 0 would turn every amount into 0, so it is as unusable as a missing one |
 
 When any error occurs, nothing from that call is stored. `getRatesWithFallback` is the exception: it covers `RateServiceError` for single days (see Fallback) and stores the rates the API did return. `InvalidCurrencyError` is never covered by a fallback.
 
@@ -86,6 +87,7 @@ Used by the monthly comparison and the category changes, so a short outage of th
 - A fallback rate is not stored, and the next call with a working API stores and returns the real rate
 - If the API returns some of the missing days, those are exact and stored, and only the others fall back
 - An invalid currency is never hidden by a fallback
+- An answer that cannot be used (invalid JSON, a body that is not a list, a rate of 0 or below, a date that is not `YYYY-MM-DD`) is a `RateServiceError`, never a plain exception. The transactions list then returns without converted amounts, and the comparison uses an older rate or answers 502, as for any other outage
 
 ## Out of scope
 

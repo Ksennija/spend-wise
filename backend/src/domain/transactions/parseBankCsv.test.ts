@@ -179,4 +179,71 @@ describe("parseBankCsv", () => {
       details: "coffee",
     });
   });
+
+  describe("the largest amount the database can hold", () => {
+    it("accepts exactly 21474836,47, and its negative", () => {
+      const { rows, rejected } = parseRows(
+        csv(
+          "01.08.2026;01.08.2026;A;x;21474836,47;EUR;0",
+          "02.08.2026;01.08.2026;B;y;-21474836,47;EUR;0"
+        )
+      );
+
+      expect(rows.map((r) => r.amountCents)).toEqual([2147483647, -2147483647]);
+      expect(rejected).toEqual([]);
+    });
+
+    it("rejects one cent more, and its negative, as amount-too-large", () => {
+      const { rows, rejected } = parseRows(
+        csv(
+          "01.08.2026;01.08.2026;A;x;21474836,48;EUR;0",
+          "02.08.2026;01.08.2026;B;y;-21474836,48;EUR;0"
+        )
+      );
+
+      expect(rows).toEqual([]);
+      expect(rejected).toEqual([
+        { row: 2, reason: "amount-too-large" },
+        { row: 3, reason: "amount-too-large" },
+      ]);
+    });
+
+    it("rejects an amount with far too many digits, which is no longer exact as a number", () => {
+      const { rows, rejected } = parseRows(
+        csv(`01.08.2026;01.08.2026;A;x;${"9".repeat(400)},99;EUR;0`)
+      );
+
+      expect(rows).toEqual([]);
+      expect(rejected).toEqual([{ row: 2, reason: "amount-too-large" }]);
+    });
+
+    it("keeps reading the other rows of the file", () => {
+      const { rows, rejected } = parseRows(
+        csv(
+          "01.08.2026;01.08.2026;A;x;-1,00;EUR;0",
+          "02.08.2026;01.08.2026;Big;y;99999999999,99;IDR;0",
+          "03.08.2026;01.08.2026;C;z;-3,00;EUR;0"
+        )
+      );
+
+      expect(rows.map((r) => r.counterparty)).toEqual(["A", "C"]);
+      expect(rejected).toEqual([{ row: 3, reason: "amount-too-large" }]);
+    });
+
+    it("reports a row once, with the first reason: not an amount comes before too large, too large before the currency", () => {
+      const { rejected } = parseRows(
+        csv(
+          "01.08.2026;01.08.2026;A;x;abc;EUR;0",
+          "02.08.2026;01.08.2026;B;y;99999999999,99;;0",
+          "31.02.2026;01.08.2026;C;z;99999999999,99;EUR;0"
+        )
+      );
+
+      expect(rejected).toEqual([
+        { row: 2, reason: "invalid-amount" },
+        { row: 3, reason: "amount-too-large" },
+        { row: 4, reason: "invalid-date" },
+      ]);
+    });
+  });
 });
