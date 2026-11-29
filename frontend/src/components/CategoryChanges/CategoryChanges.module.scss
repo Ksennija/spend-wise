@@ -18,6 +18,12 @@
     padding: var(--space-3) 0;
     border-top: 1px solid var(--line);
   }
+
+  // The Change column, header and amounts. It is written inside .table so that it is stronger than
+  // the left alignment of every header above.
+  .change {
+    text-align: right;
+  }
 }
 
 .category {
@@ -25,7 +31,6 @@
 }
 
 .change {
-  text-align: right;
   white-space: nowrap;
 }
 
