@@ -3,9 +3,12 @@ import { Link } from 'react-router-dom';
 import { loginUser, type LoginResult } from '../api/login';
 import styles from './LoginPage.module.scss';
 
-type LoginPageProps = { onLoggedIn: () => void };
+type LoginPageProps = {
+  onLoggedIn: () => void;
+  notice?: string | null; // why the user is here, e.g. the account was created or the session ended
+};
 
-export default function LoginPage({ onLoggedIn }: LoginPageProps) {
+export default function LoginPage({ onLoggedIn, notice }: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [result, setResult] = useState<LoginResult | null>(null);
@@ -46,6 +49,11 @@ export default function LoginPage({ onLoggedIn }: LoginPageProps) {
         </Link>
         <h1 className={styles.title}>Sign in</h1>
         <p className={styles.subtitle}>Welcome back. Sign in to see your money.</p>
+        {notice && (
+          <p role="status" className={styles.notice}>
+            {notice}
+          </p>
+        )}
         <div className={styles.field}>
           <label htmlFor="email" className={styles.label}>
             Email

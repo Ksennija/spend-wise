@@ -1,5 +1,6 @@
 import { jest } from "@jest/globals";
 import { importTransactions } from "./importTransactions";
+import { onSessionEnded } from "./http";
 
 function mockFetchResponse(status: number, body: unknown) {
   const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) => ({
@@ -98,5 +99,17 @@ describe("importTransactions", () => {
     const result = await importTransactions(FILE);
 
     expect(result).toEqual({ ok: false, code: "server-error", message: "Something went wrong" });
+  });
+
+  it("tells the app that the session ended when the server answers 401", async () => {
+    mockFetchResponse(401, { code: "unauthenticated", message: "Not logged in" });
+    const listener = jest.fn();
+    const stop = onSessionEnded(listener);
+
+    const result = await importTransactions(FILE);
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ ok: false, code: "unauthenticated", message: "Not logged in" });
+    stop();
   });
 });

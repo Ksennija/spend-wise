@@ -1,3 +1,4 @@
+import { apiFetch } from './http';
 import { toUnconvertedCount } from './unconvertedCount';
 
 export type Transaction = {
@@ -73,7 +74,7 @@ export async function getTransactions(
     if (currency) params.set('currency', currency);
     if (options.convert === false) params.set('convert', 'false');
     const query = params.toString();
-    const res = await fetch(query ? `/api/transactions?${query}` : '/api/transactions');
+    const res = await apiFetch(query ? `/api/transactions?${query}` : '/api/transactions');
     const body = await res.json();
 
     if (res.ok) {

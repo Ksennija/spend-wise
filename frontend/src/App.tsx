@@ -13,6 +13,7 @@ import LandingPage from "./pages/LandingPage";
 import OverviewPage from "./pages/OverviewPage";
 import ErrorPage from "./pages/ErrorPage";
 import TransactionsPage from "./pages/TransactionsPage";
+import { onSessionEnded } from "./api/http";
 import { getCurrentUser, type CurrentUser } from "./api/session";
 import AuthenticatedLayout from "./components/AuthenticatedLayout/AuthenticatedLayout";
 import { CurrencyProvider } from "./context/CurrencyProvider";
@@ -24,12 +25,16 @@ type SessionState =
   | { status: "logged-out" }
   | { status: "logged-in"; user: CurrentUser };
 
+const SESSION_ENDED_NOTICE = "Your session ended. Sign in again.";
+
 function toSessionState(user: CurrentUser | null): SessionState {
   return user ? { status: "logged-in", user } : { status: "logged-out" };
 }
 
 function App() {
   const [session, setSession] = useState<SessionState>({ status: "loading" });
+  // A line above the sign-in form that says why the user is there.
+  const [notice, setNotice] = useState<string | null>(null);
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -43,8 +48,22 @@ function App() {
     };
   }, []);
 
+  // While the user is signed in, a 401 from any page's data means the session ended: show the
+  // sign-in page and say so. Nothing listens once signed out, so a late answer to a request sent
+  // before a voluntary sign out cannot show the message.
+  const isSignedIn = session.status === "logged-in";
+  useEffect(() => {
+    if (!isSignedIn) return;
+    return onSessionEnded(() => {
+      setNotice(SESSION_ENDED_NOTICE);
+      setSession({ status: "logged-out" });
+    });
+  }, [isSignedIn]);
+
   async function loadSession() {
-    setSession(toSessionState(await getCurrentUser()));
+    const user = await getCurrentUser();
+    setSession(toSessionState(user));
+    if (user) setNotice(null);
   }
 
   if (session.status === "loading") {
@@ -96,7 +115,7 @@ function App() {
         <Route path="/" element={<LandingPage />} />
         <Route
           path="/signin"
-          element={<LoginPage onLoggedIn={loadSession} />}
+          element={<LoginPage onLoggedIn={loadSession} notice={notice} />}
         />
         <Route
           path="/signup"

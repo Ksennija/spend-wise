@@ -1,6 +1,7 @@
 import { jest } from "@jest/globals";
-import { render, screen, within } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { apiFetch } from "./api/http";
 import App from "./App";
 import { MemoryRouter } from "react-router-dom";
 
@@ -506,6 +507,99 @@ describe("App", () => {
 
       await screen.findByRole("heading", { level: 1, name: "Insights" });
       expect(screen.getByRole("button", { name: "Currency USD · US Dollar" })).not.toBeNull();
+    });
+  });
+
+  describe("a session that ended", () => {
+    const SESSION_ENDED = "Your session ended. Sign in again.";
+
+    // An earlier test may have saved a currency in the browser, which would change the requests.
+    beforeEach(() => {
+      localStorage.clear();
+    });
+
+    it.each([
+      ["/overview", "Overview", { "GET /api/comparison": [NOT_LOGGED_IN] }],
+      ["/transactions", "Transactions", { "GET /api/transactions": [NOT_LOGGED_IN] }],
+      ["/insights", "Insights", { "GET /api/category-changes": [NOT_LOGGED_IN] }],
+    ])("sends the user from %s to the sign-in page with a message, not to an error that Retry cannot fix", async (path, _name, routes) => {
+      mockApi({ "GET /api/me": [LOGGED_IN_ME], ...routes });
+
+      render(
+        <MemoryRouter initialEntries={[path]}>
+          <App />
+        </MemoryRouter>
+      );
+
+      expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).not.toBeNull();
+      expect(screen.getByRole("status").textContent).toBe(SESSION_ENDED);
+      expect(screen.queryByRole("alert")).toBeNull();
+      expect(screen.queryByText("Not logged in")).toBeNull();
+      expect(screen.queryByText(/user@example\.com/)).toBeNull();
+    });
+
+    it("shows the Overview again, without the message, after the user signs in again", async () => {
+      mockApi({
+        "GET /api/me": [LOGGED_IN_ME, LOGGED_IN_ME],
+        "GET /api/comparison": [NOT_LOGGED_IN, COMPARISON],
+        "GET /api/transactions?month=2026-09&convert=false": [NO_RECENT_TRANSACTIONS],
+        "POST /api/login": [{ status: 200, body: { code: "logged-in", message: "Logged in" } }],
+      });
+      render(
+        <MemoryRouter initialEntries={["/overview"]}>
+          <App />
+        </MemoryRouter>
+      );
+      await screen.findByText(SESSION_ENDED);
+
+      await userEvent.type(screen.getByLabelText(/email/i), "user@example.com");
+      await userEvent.type(screen.getByLabelText(/password/i), "ValidPass123");
+      await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+      expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).not.toBeNull();
+      expect(screen.queryByText(SESSION_ENDED)).toBeNull();
+    });
+
+    it("shows no message after the user signs out on purpose", async () => {
+      mockApi({
+        "GET /api/me": [LOGGED_IN_ME],
+        "GET /api/comparison": [COMPARISON],
+        "GET /api/transactions?month=2026-09&convert=false": [NO_RECENT_TRANSACTIONS],
+        "POST /api/logout": [{ status: 200, body: { code: "logged-out", message: "Logged out" } }],
+      });
+      render(
+        <MemoryRouter initialEntries={["/overview"]}>
+          <App />
+        </MemoryRouter>
+      );
+
+      await userEvent.click(await screen.findByRole("button", { name: /sign out/i }));
+
+      expect(await screen.findByRole("heading", { level: 1, name: "Sign in" })).not.toBeNull();
+      expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("ignores a late 401 that arrives after the user has signed out", async () => {
+      mockApi({
+        "GET /api/me": [LOGGED_IN_ME],
+        "GET /api/comparison": [COMPARISON],
+        "GET /api/transactions?month=2026-09&convert=false": [NO_RECENT_TRANSACTIONS],
+        "POST /api/logout": [{ status: 200, body: { code: "logged-out", message: "Logged out" } }],
+        "GET /api/late": [NOT_LOGGED_IN],
+      });
+      render(
+        <MemoryRouter initialEntries={["/overview"]}>
+          <App />
+        </MemoryRouter>
+      );
+      await userEvent.click(await screen.findByRole("button", { name: /sign out/i }));
+      await screen.findByRole("heading", { level: 1, name: "Sign in" });
+
+      await act(async () => {
+        await apiFetch("/api/late");
+      });
+
+      expect(screen.queryByRole("status")).toBeNull();
     });
   });
 });

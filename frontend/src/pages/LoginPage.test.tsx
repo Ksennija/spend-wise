@@ -122,4 +122,20 @@ describe("LoginPage", () => {
     expect(screen.getByLabelText(/password/i).getAttribute("autocomplete")).toBe("current-password");
     expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).not.toBeNull();
   });
+
+  it("shows the notice that says why the user is here, as a status", () => {
+    render(
+      <MemoryRouter>
+        <LoginPage onLoggedIn={jest.fn()} notice="Your session ended. Sign in again." />
+      </MemoryRouter>
+    );
+
+    expect(screen.getByRole("status").textContent).toBe("Your session ended. Sign in again.");
+  });
+
+  it("shows no status when there is no notice", () => {
+    renderPage();
+
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 });

@@ -1,5 +1,6 @@
 import { jest } from "@jest/globals";
 import { getCurrentUser, logoutUser } from "./session";
+import { onSessionEnded } from "./http";
 
 function mockFetchResponse(status: number, body: unknown) {
   const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) => ({
@@ -72,5 +73,22 @@ describe("logoutUser", () => {
     }) as unknown as typeof fetch;
 
     expect(await logoutUser()).toBe(false);
+  });
+});
+
+describe("a 401 at startup or at sign out is a normal answer", () => {
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it("does not tell the app that the session ended when the check at startup is answered 401", async () => {
+    mockFetchResponse(401, { code: "unauthenticated", message: "Not logged in" });
+    const listener = jest.fn();
+    const stop = onSessionEnded(listener);
+
+    expect(await getCurrentUser()).toBeNull();
+
+    expect(listener).not.toHaveBeenCalled();
+    stop();
   });
 });

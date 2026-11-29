@@ -1,3 +1,5 @@
+import { apiFetch } from './http';
+
 export type RejectedRow = { row: number; reason: string };
 
 export type ImportResult =
@@ -20,7 +22,7 @@ export async function importTransactions(file: File): Promise<ImportResult> {
     const formData = new FormData();
     formData.append('file', file);
     // No Content-Type header: the browser sets multipart/form-data with its boundary.
-    const res = await fetch('/api/transactions/import', { method: 'POST', body: formData });
+    const res = await apiFetch('/api/transactions/import', { method: 'POST', body: formData });
     const body = await res.json();
 
     if (res.ok) {
