@@ -5,6 +5,10 @@ This project is for persons who earn enough, but don’t understand why they don
 
 A web app imports banking transactions, categorizes spendings and shows the user where their money goes each month: how much they save or spend comparing with the previous month.
 
+**Live demo:** <https://spendwise-web-xlb7.onrender.com> (on the free hosting plan the first load can take about a minute while the server wakes up).
+
+<img src="/docs/images/overview.png">
+
 # What can User do
 
     Create account
@@ -93,12 +97,12 @@ You need:
 
 Choose one way. Both end with a `DATABASE_URL` that you put in `backend/.env` (see "Setup").
 
-| | Way 1: Docker | Way 2: Supabase |
-|---|---|---|
-| Install | Docker Desktop (a large download) | nothing |
-| Internet | only to download | needed every time |
-| Data | stays on your computer | in a free hosted project |
-| Good if | you work offline or want a throw-away database | Docker does not install or run on your computer |
+|          | Way 1: Docker                                  | Way 2: Supabase                                 |
+| -------- | ---------------------------------------------- | ----------------------------------------------- |
+| Install  | Docker Desktop (a large download)              | nothing                                         |
+| Internet | only to download                               | needed every time                               |
+| Data     | stays on your computer                         | in a free hosted project                        |
+| Good if  | you work offline or want a throw-away database | Docker does not install or run on your computer |
 
 #### Way 1: Docker on your computer
 
