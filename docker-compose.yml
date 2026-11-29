@@ -11,6 +11,8 @@ services:
       - "5432:5432"
     volumes:
       - money_lens_data:/var/lib/postgresql/data
+      # Creates the Supabase roles the migrations mention. Runs only when the data volume is new.
+      - ./docker/init-roles.sql:/docker-entrypoint-initdb.d/01-init-roles.sql:ro
 
 volumes:
   money_lens_data:
