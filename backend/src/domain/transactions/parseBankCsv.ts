@@ -4,6 +4,7 @@ import { parse } from 'csv-parse/sync';
 export type RejectReason =
   | 'invalid-date'
   | 'invalid-amount'
+  | 'amount-too-large'
   | 'invalid-currency'
   | 'empty-description';
 
@@ -27,6 +28,10 @@ const REQUIRED_COLUMNS = ['Booking date', 'Counterparty', 'Details', 'Amount', '
 const DATE_PATTERN = /^(\d{2})\.(\d{2})\.(\d{4})$/;
 const AMOUNT_PATTERN = /^(-?)(\d+)(?:,(\d{1,2}))?$/;
 const CURRENCY_PATTERN = /^[A-Za-z]{3}$/;
+
+// The largest amount the database column holds (a 32-bit integer of cents, about 21.4 million units).
+// A larger row is rejected on its own, so one huge amount does not fail the whole file.
+const MAX_AMOUNT_CENTS = 2_147_483_647;
 
 function parseDate(value: string): string | null {
   const match = DATE_PATTERN.exec(value);
@@ -89,6 +94,10 @@ export function parseBankCsv(text: string): ParseResult {
     const amountCents = parseAmountCents(value('Amount'));
     if (amountCents === null) {
       rejected.push({ row, reason: 'invalid-amount' });
+      continue;
+    }
+    if (Math.abs(amountCents) > MAX_AMOUNT_CENTS) {
+      rejected.push({ row, reason: 'amount-too-large' });
       continue;
     }
     if (!CURRENCY_PATTERN.test(value('Currency'))) {
