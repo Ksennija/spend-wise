@@ -1,0 +1,47 @@
+# Render Blueprint: the backend (Web Service) and the frontend (Static Site).
+# The browser only talks to the frontend address; the rewrite below passes /api/* on to the backend,
+# so the session cookie stays on one address and no CORS setup is needed.
+services:
+  - type: web
+    name: spendwise-api
+    runtime: node
+    # --prod=false: Render sets NODE_ENV=production, which would skip tsc and prisma (dev dependencies).
+    # migrate deploy applies the committed migrations only; it never resets or drops data.
+    buildCommand: >-
+      pnpm install --frozen-lockfile --prod=false &&
+      pnpm --filter backend build &&
+      pnpm --filter backend exec prisma migrate deploy
+    startCommand: pnpm --filter backend start
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+      - key: NODE_ENV
+        value: production
+      # One proxy (Render's) ends HTTPS in front of the backend. Without this the secure session
+      # cookie is never stored. See "Behind a proxy" in the README.
+      - key: TRUST_PROXY
+        value: 1
+      - key: SESSION_SECRET
+        generateValue: true
+      # The Supabase session pooler URL (port 5432), pasted in the Render dashboard, not committed.
+      - key: DATABASE_URL
+        sync: false
+
+  - type: web
+    name: spendwise-web
+    runtime: static
+    buildCommand: pnpm install --frozen-lockfile --prod=false && pnpm --filter frontend build
+    staticPublishPath: frontend/dist
+    envVars:
+      - key: NODE_VERSION
+        value: 22
+    routes:
+      # Order matters: the API rule must come before the catch-all.
+      # If the backend gets another address, change the destination here.
+      - type: rewrite
+        source: /api/*
+        destination: https://spendwise-api.onrender.com/api/*
+      # Page addresses such as /transactions are handled by React Router, not by files.
+      - type: rewrite
+        source: /*
+        destination: /index.html
