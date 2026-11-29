@@ -1,5 +1,10 @@
 // Layout and values follow frontend/design/transactions.html and the Overview.
 
+// The gap between the summary cards and the card of the list, as on the Overview.
+.cards {
+  margin-bottom: 18px;
+}
+
 .count {
   color: var(--muted-strong);
   font-size: var(--text-xs);

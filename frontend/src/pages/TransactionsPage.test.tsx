@@ -1127,4 +1127,254 @@ describe("TransactionsPage", () => {
       expect(urls(fetchMock)).toEqual(["/api/transactions?currency=USD", "/api/transactions?currency=USD"]);
     });
   });
+
+  describe("summary cards", () => {
+    const SEARCH_DELAY = 300;
+    const card = (name: string) => screen.getByRole("article", { name });
+    const noCards = () => screen.queryByRole("article", { name: "Money in" }) === null;
+
+    // The same answer with the fields the server adds. In one currency, the converted amount is
+    // the amount itself.
+    function converted(
+      response: ReturnType<typeof list>,
+      { currency = "EUR", approximate = false, available = true } = {}
+    ) {
+      return {
+        status: 200,
+        body: {
+          ...response.body,
+          currency,
+          ratesAvailable: available,
+          ratesApproximate: approximate,
+          transactions: response.body.transactions.map((t) => ({
+            ...t,
+            convertedAmountCents: available ? t.amountCents : null,
+          })),
+        },
+      };
+    }
+
+    async function typeInSearch(text: string) {
+      jest.useFakeTimers();
+      const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime });
+      await user.type(screen.getByRole("searchbox", { name: "Search transactions" }), text);
+      act(() => void jest.advanceTimersByTime(SEARCH_DELAY));
+      jest.useRealTimers();
+    }
+
+    afterEach(() => {
+      jest.useRealTimers();
+    });
+
+    it("shows money in, money out and net of the month, with how many transactions each adds up", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER)] });
+
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      expect(card("Money in").textContent).toContain("€120.00");
+      expect(card("Money in").textContent).toContain("1 transaction");
+      expect(card("Money out").textContent).toContain("€77.08");
+      expect(card("Money out").textContent).toContain("2 transactions");
+      expect(card("Net").textContent).toContain("+€42.92");
+      expect(card("Net").textContent).toContain("Money in minus money out");
+    });
+
+    it("shows the cards above the list, after the header", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER)] });
+
+      renderPage();
+      const list = await screen.findByRole("region", { name: "All transactions" });
+
+      const money = card("Money in");
+      expect(money.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it("uses the currency of the response", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER, { currency: "USD" })] });
+
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      expect(card("Money in").textContent).toContain("$120.00");
+      expect(card("Net").textContent).toContain("+$42.92");
+    });
+
+    it("adds up the converted amounts, not the original ones", async () => {
+      const response = converted(SEPTEMBER, { currency: "USD" });
+      response.body.transactions = response.body.transactions.map((t) => ({
+        ...t,
+        convertedAmountCents: t.amountCents * 2,
+      }));
+      mockApi({ "/api/transactions": [response] });
+
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      expect(card("Money in").textContent).toContain("$240.00");
+      // The rows still show the original amounts.
+      expect(amountOf(bodyRows()[1]!)).toBe("+€120.00");
+    });
+
+    it("follows the Expenses tab", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER)] });
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      await userEvent.click(button(/^expenses$/i));
+
+      expect(card("Money in").textContent).toContain("€0.00");
+      expect(card("Money in").textContent).toContain("0 transactions");
+      expect(card("Money out").textContent).toContain("€77.08");
+      expect(card("Net").textContent).toContain("-€77.08");
+    });
+
+    it("follows the search", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER)] });
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      await typeInSearch("rewe");
+
+      expect(card("Money out").textContent).toContain("€72.18");
+      expect(card("Money out").textContent).toContain("1 transaction");
+      expect(card("Money in").textContent).toContain("€0.00");
+    });
+
+    it("follows the category filter", async () => {
+      mockApi({ "/api/transactions": [converted(MIXED_SEPTEMBER)] });
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      const filter = (screen.queryByRole("button", { expanded: false }) ??
+        screen.getByRole("button", { expanded: true })) as HTMLButtonElement;
+      await userEvent.click(filter);
+      await userEvent.click(screen.getByRole("checkbox", { name: "Groceries" }));
+
+      expect(card("Money out").textContent).toContain("€103.18");
+      expect(card("Money out").textContent).toContain("2 transactions");
+    });
+
+    it("shows zero amounts when nothing matches the search, because the cards describe what is shown", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER)] });
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      await typeInSearch("zzz");
+
+      expect(card("Money in").textContent).toContain("€0.00");
+      expect(card("Money out").textContent).toContain("€0.00");
+      expect(card("Money out").textContent).toContain("0 transactions");
+      expect(card("Net").textContent).toContain("€0.00");
+      expect(card("Net").textContent).not.toContain("+");
+    });
+
+    it("has no cards for a month without transactions", async () => {
+      mockApi({
+        "/api/transactions": [converted(SEPTEMBER)],
+        "/api/transactions?month=2026-08": [converted(list("2026-08", []))],
+      });
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      await userEvent.click(button(/previous month/i));
+
+      expect(await screen.findByText("No transactions in August 2026.")).not.toBeNull();
+      expect(noCards()).toBe(true);
+    });
+
+    it("has no cards when the user has no transactions at all", async () => {
+      mockApi({ "/api/transactions": [converted(NOTHING_AT_ALL)] });
+
+      renderPage();
+
+      expect(await screen.findByText(/no transactions yet/i)).not.toBeNull();
+      expect(noCards()).toBe(true);
+    });
+
+    it("has no cards after an error", async () => {
+      mockApi({ "/api/transactions": [SERVER_ERROR] });
+
+      renderPage();
+
+      await screen.findByRole("alert");
+      expect(noCards()).toBe(true);
+    });
+
+    it("has no cards while the month loads again, and shows the new numbers when it arrives", async () => {
+      let release: () => void = () => {};
+      globalThis.fetch = jest.fn(async (url: string) => {
+        if (url !== "/api/transactions") {
+          await new Promise<void>((resolve) => {
+            release = resolve;
+          });
+          return { ok: true, status: 200, json: async () => converted(AUGUST).body };
+        }
+        return { ok: true, status: 200, json: async () => converted(SEPTEMBER).body };
+      }) as unknown as typeof fetch;
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      await userEvent.click(button(/previous month/i));
+
+      expect(noCards()).toBe(true);
+      await act(async () => release());
+      expect(await screen.findByText("Pharmacy Apotheke")).not.toBeNull();
+      expect(card("Money out").textContent).toContain("€14.25");
+    });
+
+    it("shows no note when the rates are exact", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER)] });
+
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      expect(screen.queryByRole("note")).toBeNull();
+    });
+
+    it("shows a note, and still the cards, when some amounts use an older exchange rate", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER, { approximate: true })] });
+
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      expect(screen.getByRole("note").textContent).toMatch(/older exchange rate/);
+      expect(card("Money in")).not.toBeNull();
+    });
+
+    it("shows the whole list, a note and no cards when the exchange rates could not be loaded", async () => {
+      mockApi({ "/api/transactions": [converted(SEPTEMBER, { available: false })] });
+
+      renderPage();
+
+      expect(await screen.findAllByRole("listitem")).toHaveLength(3);
+      expect(screen.getByRole("note").textContent).toMatch(/totals are unavailable/i);
+      expect(noCards()).toBe(true);
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+
+    it("treats an answer without the converted amounts like a rate outage: the list, a note, no cards", async () => {
+      mockApi({ "/api/transactions": [SEPTEMBER] });
+
+      renderPage();
+
+      expect(await screen.findAllByRole("listitem")).toHaveLength(3);
+      expect(screen.getByRole("note").textContent).toMatch(/totals are unavailable/i);
+      expect(noCards()).toBe(true);
+    });
+
+    it("shows no note for a month without transactions, even without rates", async () => {
+      mockApi({
+        "/api/transactions": [converted(SEPTEMBER)],
+        "/api/transactions?month=2026-08": [converted(list("2026-08", []), { available: false })],
+      });
+      renderPage();
+      await screen.findAllByRole("listitem");
+
+      await userEvent.click(button(/previous month/i));
+
+      await screen.findByText("No transactions in August 2026.");
+      expect(screen.queryByRole("note")).toBeNull();
+    });
+  });
 });

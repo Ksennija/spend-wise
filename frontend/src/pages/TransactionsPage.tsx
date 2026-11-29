@@ -8,7 +8,10 @@ import Loading from "../components/Loading/Loading";
 import Message from "../components/Message/Message";
 import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
+import RatesNotice from "../components/RatesNotice/RatesNotice";
 import SearchBox from "../components/SearchBox/SearchBox";
+import StatCard from "../components/StatCard/StatCard";
+import StatGrid from "../components/StatGrid/StatGrid";
 import TransactionList from "../components/TransactionList/TransactionList";
 import TransactionTabs, {
   type TransactionType,
@@ -20,7 +23,9 @@ import {
 import { useCurrency } from "../hooks/useCurrency";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { describeCategories } from "../lib/categories";
+import { formatMoney, formatSignedMoney } from "../lib/money";
 import { formatMonth } from "../lib/months";
+import { totalTransactions } from "../lib/transactionTotals";
 import styles from "./TransactionsPage.module.scss";
 
 // How long the search waits after the last keystroke before it filters the list.
@@ -118,6 +123,11 @@ function describeCount(shownCount: number, total: number): string {
     : `${shownCount} of ${total} ${noun}`;
 }
 
+// "1 transaction", "5 transactions", "0 transactions".
+function describeTransactions(count: number): string {
+  return `${count} ${count === 1 ? "transaction" : "transactions"}`;
+}
+
 export default function TransactionsPage() {
   const { selected, report, forget } = useCurrency();
   // Only the user's own choice goes to the server. Without one the server picks the currency.
@@ -160,6 +170,18 @@ export default function TransactionsPage() {
       : [];
   const monthHasTransactions =
     view.status === "ready" && view.data.transactions.length > 0;
+
+  // The cards add up the rows shown, so they follow the search, the categories and the tab. There is
+  // nothing to add up while loading, for a month without transactions, or when the server could
+  // not convert the amounts; then a note says so, and the list is still complete.
+  const currency = view.status === "ready" ? view.data.currency : undefined;
+  const ratesUnavailable =
+    view.status === "ready" && monthHasTransactions && !view.data.ratesAvailable;
+  const totals =
+    view.status === "ready" && monthHasTransactions && view.data.ratesAvailable
+      ? totalTransactions(visible)
+      : null;
+  const ratesApproximate = view.status === "ready" && view.data.ratesApproximate;
 
   // The currency the server used is what the dropdown shows until the user chooses one.
   useEffect(() => {
@@ -210,6 +232,35 @@ export default function TransactionsPage() {
       )}
 
       {((view.status === "loading" && !shown) || rejectedCurrency) && <Loading />}
+
+      {ratesUnavailable && <RatesNotice variant="unavailable" />}
+
+      {totals && currency && (
+        <>
+          {ratesApproximate && <RatesNotice />}
+          <StatGrid className={styles.cards}>
+            <StatCard
+              label="Money in"
+              value={formatMoney(totals.inCents, currency)}
+              valueTone={totals.inCents > 0 ? "good" : undefined}
+              change={describeTransactions(totals.inCount)}
+            />
+            <StatCard
+              label="Money out"
+              value={formatMoney(totals.outCents, currency)}
+              change={describeTransactions(totals.outCount)}
+            />
+            <StatCard
+              label="Net"
+              value={formatSignedMoney(totals.netCents, currency)}
+              valueTone={
+                totals.netCents > 0 ? "good" : totals.netCents < 0 ? "bad" : undefined
+              }
+              change="Money in minus money out"
+            />
+          </StatGrid>
+        </>
+      )}
 
       {shown && (
         <Card
