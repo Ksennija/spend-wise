@@ -55,9 +55,9 @@ describe("GET /api/transactions", () => {
     expect(res.body.code).toBe("transactions");
     expect(res.body.month).toBe("2026-08");
     expect(res.body.transactions).toEqual([
-      { id: expect.any(String), date: "2026-08-31", counterparty: "Bank", details: "Test", amountCents: -100, currency: "EUR", category: "other" },
-      { id: expect.any(String), date: "2026-08-15", counterparty: "Rewe", details: "Test", amountCents: -1500, currency: "EUR", category: "groceries" },
-      { id: expect.any(String), date: "2026-08-01", counterparty: "Acme", details: "Test", amountCents: 30000, currency: "EUR", category: "income" },
+      { id: expect.any(String), date: "2026-08-31", counterparty: "Bank", details: "Test", amountCents: -100, currency: "EUR", category: "other", convertedAmountCents: -100 },
+      { id: expect.any(String), date: "2026-08-15", counterparty: "Rewe", details: "Test", amountCents: -1500, currency: "EUR", category: "groceries", convertedAmountCents: -1500 },
+      { id: expect.any(String), date: "2026-08-01", counterparty: "Acme", details: "Test", amountCents: 30000, currency: "EUR", category: "income", convertedAmountCents: 30000 },
     ]);
   });
 
@@ -131,7 +131,14 @@ describe("GET /api/transactions", () => {
     const res = await agent.get("/api/transactions?month=2026-07");
 
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ code: "transactions", month: "2026-07", transactions: [] });
+    expect(res.body).toEqual({
+      code: "transactions",
+      month: "2026-07",
+      currency: "EUR",
+      ratesAvailable: true,
+      ratesApproximate: false,
+      transactions: [],
+    });
   });
 
   describe("without a month", () => {
@@ -160,6 +167,9 @@ describe("GET /api/transactions", () => {
       expect(res.body).toEqual({
         code: "transactions",
         month: new Date().toISOString().slice(0, 7),
+        currency: "EUR",
+        ratesAvailable: true,
+        ratesApproximate: false,
         transactions: [],
       });
     });
