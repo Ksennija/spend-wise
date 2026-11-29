@@ -482,8 +482,9 @@
 
 - Status 200, `code` is `transactions`, `month` is `2026-08`
 - Only the three August transactions are returned: 2026-08-31, 2026-08-15, 2026-08-01, in that order (first and last day included, the days before and after excluded)
-- Each item has `id`, `date` (`YYYY-MM-DD`), `counterparty`, `details`, `amountCents` and `currency`
-- Amounts are the stored ones, in their original currency
+- Each item has `id`, `date` (`YYYY-MM-DD`), `counterparty`, `details`, `amountCents`, `currency` and `convertedAmountCents`
+- `amountCents` and `currency` are the stored ones, in the original currency
+- The response also has `currency`, `ratesAvailable` and `ratesApproximate`
 
 **Priority:** High
 **Type:** Positive / API
@@ -609,3 +610,162 @@
 
 **Priority:** Medium
 **Type:** Negative / API
+
+---
+
+# Test Case 25: API converts the amounts into the currency from the query
+
+**Preconditions:**
+
+- A user is logged in
+- The user has a USD transaction of -10.00 on 2026-08-10 and an EUR transaction of -2.00 on 2026-08-11
+- The rate for 2026-08-10 is 3 EUR for 1 USD (stored, or from the rate service)
+
+**Test Data:**
+
+- `GET /api/transactions?month=2026-08&currency=eur` (lower case on purpose)
+
+**Steps:**
+
+1. Send the request
+
+**Expected Result:**
+
+- Status 200 and `currency` is `EUR`, `ratesAvailable` is true
+- The EUR transaction has `convertedAmountCents` -200 and the USD transaction -3000
+- Every item keeps its own `amountCents` and `currency`
+- The order is newest first, as without a currency
+
+**Priority:** High
+**Type:** Positive / API
+
+---
+
+# Test Case 26: API picks the currency itself when none is asked for
+
+**Preconditions:**
+
+- A user is logged in
+
+**Test Data:**
+
+- A month with two EUR transactions and one USD transaction
+- A month without transactions
+
+**Steps:**
+
+1. Send `GET /api/transactions?month=<first month>` without `currency`
+2. Send `GET /api/transactions?month=<second month>` without `currency`
+
+**Expected Result:**
+
+- The first response has `currency` `EUR`, the most common currency of that month
+- The second response has `currency` `EUR`, an empty list, `ratesAvailable` true and `ratesApproximate` false
+
+**Priority:** Medium
+**Type:** Positive / API
+
+---
+
+# Test Case 27: API rejects a malformed currency
+
+**Preconditions:**
+
+- A user is logged in
+
+**Test Data:**
+
+- `GET /api/transactions?month=2026-08&currency=EURO`
+- `GET /api/transactions?month=2026-08&currency=EUR&currency=USD`
+
+**Steps:**
+
+1. Send each request
+
+**Expected Result:**
+
+- Status 400 and `code` `invalid-currency` for both
+- No rate is looked up
+
+**Priority:** Medium
+**Type:** Negative / API
+
+---
+
+# Test Case 28: API rejects a currency the rate service does not know
+
+**Preconditions:**
+
+- A user is logged in
+- The user has a transaction in a different currency in 2026-08
+- The rate service answers that the currency is not supported (422)
+
+**Test Data:**
+
+- `GET /api/transactions?month=2026-08&currency=ZZZ`
+
+**Steps:**
+
+1. Send the request
+
+**Expected Result:**
+
+- Status 400 and `code` `invalid-currency`
+- A rate outage is not mistaken for this: see Test Case 29
+
+**Priority:** Medium
+**Type:** Negative / API
+
+---
+
+# Test Case 29: A rate outage does not hide the list
+
+**Preconditions:**
+
+- A user is logged in
+- The user has an EUR and a USD transaction in 2026-08
+- The rate service cannot be reached and no usable rate is stored
+
+**Test Data:**
+
+- `GET /api/transactions?month=2026-08&currency=EUR`
+
+**Steps:**
+
+1. Send the request
+
+**Expected Result:**
+
+- Status 200 (not 502)
+- Both transactions are returned, in order, with their own `amountCents` and `currency`
+- `ratesAvailable` is false and every `convertedAmountCents` is `null`
+
+**Priority:** High
+**Type:** Negative / API
+
+---
+
+# Test Case 30: An older cached rate is reported
+
+**Preconditions:**
+
+- A user is logged in
+- The user has a USD transaction on a day the rate service has no rate for
+- A rate of the same pair, at most 7 days older, is stored
+
+**Test Data:**
+
+- `GET /api/transactions?month=2026-08&currency=EUR`
+
+**Steps:**
+
+1. Send the request
+
+**Expected Result:**
+
+- Status 200 and `ratesAvailable` is true
+- `ratesApproximate` is true
+- The transaction's `convertedAmountCents` uses the older rate
+
+**Priority:** Low
+**Type:** Edge case / API

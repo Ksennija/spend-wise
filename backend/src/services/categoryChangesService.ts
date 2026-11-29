@@ -2,8 +2,7 @@ import { findLatestTransactionDate, findTransactionsInRange } from '../db/transa
 import { categorize } from '../domain/categorization/categorize.js';
 import { computeCategoryChanges, type CategoryChange } from '../domain/categoryChanges/computeCategoryChanges.js';
 import { comparisonWindows } from '../domain/comparison/compareMonths.js';
-import { convertAmountCents } from '../domain/currency/convertAmount.js';
-import { getRatesWithFallback } from './currencyConversionService.js';
+import { convertRowsToCurrency } from './convertRows.js';
 import type { FetchRates } from './frankfurterClient.js';
 import { mostCommonCurrency } from './monthlyComparisonService.js';
 
@@ -40,29 +39,14 @@ export async function getCategoryChanges(
   const rows = await findTransactionsInRange(userId, previous.start, current.end);
   const currency = requestedCurrency?.toUpperCase() ?? mostCommonCurrency(rows) ?? DEFAULT_CURRENCY;
 
-  const rowsByCurrency = new Map<string, typeof rows>();
-  for (const row of rows) {
-    rowsByCurrency.set(row.currency, [...(rowsByCurrency.get(row.currency) ?? []), row]);
-  }
-
-  const converted = (
-    await Promise.all(
-      [...rowsByCurrency.entries()].map(async ([from, group]) => {
-        const { rates, approximateDays } = await getRatesWithFallback(
-          from,
-          currency,
-          group.map((r) => r.date),
-          fetchRates,
-        );
-        return group.map((r) => ({
-          date: r.date,
-          category: categorize(r),
-          amountCents: convertAmountCents(r.amountCents, rates.get(r.date)!),
-          approximate: approximateDays.has(r.date),
-        }));
-      }),
-    )
-  ).flat();
+  const converted = (await convertRowsToCurrency(rows, currency, fetchRates)).map(
+    ({ row, amountCents, approximate }) => ({
+      date: row.date,
+      category: categorize(row),
+      amountCents,
+      approximate,
+    }),
+  );
 
   const within = (window: { start: string; end: string }) =>
     converted.filter((c) => c.date >= window.start && c.date < window.end);
