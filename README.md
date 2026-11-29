@@ -85,16 +85,42 @@ You need:
 
 - **Node.js 22 or newer**
 - **pnpm** (this is a pnpm workspace, so use pnpm, not npm)
-- **A running PostgreSQL database** (the backend uses it for data and sessions). The easiest way is Docker, see below. You can also use your own Postgres with an empty database, for example `money_lens`.
+- **A running PostgreSQL database** (the backend uses it for data and sessions). Pick one of the two ways in "Getting a database" below: Docker on your computer, or a free hosted database on Supabase.
 - **Internet access.** Exchange rates for foreign-currency transactions come from the Frankfurter API (<https://api.frankfurter.dev>).
 - **A bank CSV to import** (optional, to see real numbers). Use `spec/samples/bank-export-sample.csv` to try the app, or see `spec/csvImportSpec.md` for the expected format.
 
-### Database with Docker (easiest)
+### Getting a database
 
-If you have Docker, start a local Postgres from the repository root:
+Choose one way. Both end with a `DATABASE_URL` that you put in `backend/.env` (see "Setup").
+
+| | Way 1: Docker | Way 2: Supabase |
+|---|---|---|
+| Install | Docker Desktop (a large download) | nothing |
+| Internet | only to download | needed every time |
+| Data | stays on your computer | in a free hosted project |
+| Good if | you work offline or want a throw-away database | Docker does not install or run on your computer |
+
+#### Way 1: Docker on your computer
+
+**Install Docker Desktop**
+
+- **macOS:** download Docker Desktop from <https://www.docker.com/products/docker-desktop/> (choose Apple chip or Intel chip to match your Mac, see the Apple menu, then About This Mac). Open the `.dmg`, drag Docker to Applications, open it and accept the terms.
+- **Windows 10/11:** download the installer from the same page and run it. Keep "Use WSL 2" ticked, and restart the computer when it asks.
+
+Then start Docker Desktop and wait until it says that Docker is running (the whale icon stops moving). Check it in a terminal:
+
+```bash
+docker --version
+docker compose version
+```
+
+Both print a version number. If the terminal says `command not found`, Docker Desktop is not running or the terminal was opened before the install: open a new terminal.
+
+**Start the database**, from the repository root:
 
 ```bash
 docker compose up -d
+docker compose ps       # the service "db" should be "running"
 ```
 
 It creates the database `money_lens` with the user and password `money_lens`, so in `backend/.env` use:
@@ -103,22 +129,34 @@ It creates the database `money_lens` with the user and password `money_lens`, so
 DATABASE_URL="postgresql://money_lens:money_lens@localhost:5432/money_lens"
 ```
 
+The first start also creates two empty roles (`anon` and `authenticated`, from `docker/init-roles.sql`) that one migration mentions. If you started this database before that file existed, delete the old data once so the roles are created: `docker compose down -v`, then `docker compose up -d`.
+
 Stop it with `docker compose down`. Add `-v` to also delete the data. If port 5432 is already taken, change the left number in the `ports` line of `docker-compose.yml` and in the URL.
 
-The tests write to this database too, so use a separate database if you keep data you care about.
+#### Way 2: a free hosted database on Supabase (no install)
+
+1. Create a free account and a project at <https://supabase.com>. Choose a database password and keep it: Supabase does not show it again.
+2. Open the project, click **Connect** at the top, then the **Direct** tab, and under **Method** choose **Session pooler**. Copy the `postgresql://` string. Its port is `5432`, its host contains `pooler.supabase.com`, and its user looks like `postgres.<project-ref>`.
+3. Replace `[YOUR-PASSWORD]` (with the square brackets) by your password. Characters like `@`, `/` or `#` in the password must be URL-encoded (`@` becomes `%40`).
+4. Use the string as `DATABASE_URL` in `backend/.env`. Never commit it.
+5. Create the tables with `pnpm --filter backend exec prisma migrate deploy` instead of `prisma:migrate` in "Setup" (`migrate deploy` applies the existing migrations and does not need a second "shadow" database).
+
+Do not use the direct host (`db.<project-ref>.supabase.co`): it is IPv6-only and fails on many networks. Do not use the transaction pooler (port 6543): it can break Prisma. A free project is paused after a week without use; you can restart it in the dashboard.
+
+The tests write to the database too, so use a separate database (Docker or a second Supabase project) if you keep data you care about.
 
 ## Setup
 
 ```bash
 pnpm install                          # installs both projects and runs `prisma generate`
 cp backend/.env.example backend/.env  # then edit it (see below)
-pnpm --filter backend prisma:migrate  # creates the database tables
+pnpm --filter backend prisma:migrate  # creates the database tables (with Supabase: see Way 2, step 5)
 pnpm dev                              # starts the frontend and backend together
 ```
 
 In `backend/.env`, set:
 
-- `DATABASE_URL`: your Postgres connection string, for example `postgresql://user:password@localhost:5432/money_lens`, or the Docker one above. The database must already exist.
+- `DATABASE_URL`: your Postgres connection string: the Docker one or the Supabase one from "Getting a database". The database must already exist.
 - `SESSION_SECRET`: a long random string. Generate one with `openssl rand -hex 32`.
 
 Optional: `TRUST_PROXY`, `DB_POOL_MAX` and `SHUTDOWN_TIMEOUT_MS` (see `backend/.env.example`).
@@ -149,7 +187,7 @@ With `NODE_ENV=production` the session cookie is `secure`, so the browser only k
 
 `render.yaml` describes two services: `spendwise-api` (the backend, a Web Service) and `spendwise-web` (the frontend, a Static Site). The browser only talks to the frontend address. A rewrite rule in `render.yaml` passes `/api/*` on to the backend, so the session cookie stays on one address and no CORS setup is needed. The database stays on Supabase.
 
-1. **Get the database URL.** In the Supabase dashboard, open **Connect** and copy the **Session pooler** connection string (port 5432). Do not use the direct host: it is IPv6-only and Render cannot reach it. Do not use the transaction pooler (port 6543): it can break Prisma's prepared statements.
+1. **Get the database URL.** Follow Way 2, steps 1 to 3, in "Getting a database" above and keep the session pooler string (port 5432).
 2. **Create the services.** In Render choose **New**, then **Blueprint**, pick this GitHub repository and the `main` branch. Render reads `render.yaml` and creates both services.
 3. **Set `DATABASE_URL`.** Render asks for it for `spendwise-api`. Paste the pooler string. `SESSION_SECRET` is generated for you, `TRUST_PROXY=1` is already set (see "Behind a proxy"), and nothing else is needed.
 4. **Check the backend address.** When `spendwise-api` is live, Render shows its address. If it is not `https://spendwise-api.onrender.com`, change the destination of the `/api/*` rule in `render.yaml` (or in the Redirects/Rewrites tab of `spendwise-web`) and deploy again.
