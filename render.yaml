@@ -42,7 +42,7 @@ services:
       # If the backend gets another address, change the destination here.
       - type: rewrite
         source: /api/*
-        destination: https://spendwise-api.onrender.com/api/*
+        destination: https://spendwise-api-b8bd.onrender.com/api/*
       # Page addresses such as /transactions are handled by React Router, not by files.
       - type: rewrite
         source: /*
