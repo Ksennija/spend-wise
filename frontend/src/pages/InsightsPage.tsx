@@ -6,8 +6,12 @@ import {
 import CategoryChanges from "../components/CategoryChanges/CategoryChanges";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import Loading from "../components/Loading/Loading";
+import Message from "../components/Message/Message";
+import PageHeader from "../components/PageHeader/PageHeader";
+import Pill from "../components/Pill/Pill";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
 import { useCurrency } from "../hooks/useCurrency";
+import { formatMonth } from "../lib/months";
 
 type View =
   | { status: "loading" }
@@ -69,7 +73,9 @@ export default function InsightsPage() {
 
   return (
     <div>
-      <h1>Insights</h1>
+      <PageHeader title="Insights" subtitle="What changed in your spending this month">
+        {view.status === "ready" && <Pill>{formatMonth(view.data.month)}</Pill>}
+      </PageHeader>
 
       {(view.status === "loading" || rejectedCurrency) && <Loading />}
 
@@ -80,13 +86,15 @@ export default function InsightsPage() {
       {view.status === "ready" && view.data.ratesApproximate && <RatesNotice />}
 
       {view.status === "ready" && !view.data.hasTransactions && (
-        <p>No transactions yet this month.</p>
+        <Message>No transactions yet this month.</Message>
       )}
 
       {view.status === "ready" &&
         view.data.hasTransactions &&
         view.data.changes.length === 0 && (
-          <p>No spending changes compared to the same days last month.</p>
+          <Message>
+            No spending changes compared to the same days last month.
+          </Message>
         )}
 
       {view.status === "ready" &&

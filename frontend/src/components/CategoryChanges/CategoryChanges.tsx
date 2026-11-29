@@ -1,5 +1,7 @@
 import type { CategoryChange } from '../../api/categoryChanges';
 import { categoryLabel } from '../../lib/categories';
+import Card from '../Card/Card';
+import styles from './CategoryChanges.module.scss';
 
 type Props = {
   changes: CategoryChange[]; // already ranked by size, largest first
@@ -17,20 +19,19 @@ function formatWholeMoney(cents: number, currency: string): string {
 
 export default function CategoryChanges({ changes, currency }: Props) {
   return (
-    <section>
-      <h2>{`🔎 ${changes.length} ${changes.length === 1 ? 'thing' : 'things'} changed this month`}</h2>
-      <table>
+    <Card title={`🔎 ${changes.length} ${changes.length === 1 ? 'thing' : 'things'} changed this month`}>
+      <table className={styles.table}>
         <thead>
           <tr>
             <th>Category</th>
-            <th>Change</th>
+            <th className={styles.change}>Change</th>
           </tr>
         </thead>
         <tbody>
           {changes.map((change) => (
             <tr key={change.category}>
-              <td>{categoryLabel(change.category)}</td>
-              <td>
+              <td className={styles.category}>{categoryLabel(change.category)}</td>
+              <td className={`${styles.change} ${change.direction === 'up' ? styles.up : styles.down}`}>
                 {change.direction === 'up' ? (
                   <span role="img" aria-label="Increase">
                     ↑
@@ -46,6 +47,6 @@ export default function CategoryChanges({ changes, currency }: Props) {
           ))}
         </tbody>
       </table>
-    </section>
+    </Card>
   );
 }
