@@ -86,6 +86,30 @@ Endpoints, all under `/api` and all except register and login need a session:
 - **Tickets:** the feature tickets, the improvement and bug-fix tickets, are GitHub Issues: <https://github.com/Ksennija/spend-wise/issues>. The 11 features and sub-features are done, so their issues are under the **Closed** filter (the issues list shows **Open** by default).
 - **Specs:** the specs in `spec/` describe each feature and its test cases.
 
+## How AI was used and what was checked
+
+The project was built with Claude Code (an AI assistant in the terminal). The author set the goals, approved every plan and every commit, opened and merged every pull request, and made the product decisions.
+
+**Where AI was used**
+
+- Planning each ticket in small steps, and writing the code and the tests for them (frontend components and hooks, backend services, the CSV import, categorization, currency conversion).
+- A review of the whole project that found bugs (for example unreadable answers from the rate service, refunds counted as income, a huge amount failing a whole import), which were then fixed.
+- Writing and updating the specs in `spec/`, the sample CSV files, and this README.
+- The Render deployment file `render.yaml`.
+
+**What was checked**
+
+- Tests were written with each change, and the changed tests were run after every step.
+- Mutation checks: for the important fixes the code was broken on purpose to see that the new tests fail, then restored.
+- `pnpm build` (type check) and `oxlint` after the frontend and backend steps.
+- Every change was shown as a planned commit with its files before it was committed, and went to `main` only through a pull request.
+- The live site was tested over HTTP: the home page, a deep link, and the `/api` rewrite to the backend.
+
+**What was not checked, or not fully**
+
+- The last full backend test run could not be repeated because the hosted database was not reachable from the computer used; the tests had passed one file at a time earlier. Some backend tests are known to time out under load.
+- Money amounts and categories were checked with the sample files, not with real bank exports. Only the CSV format of `spec/csvImportSpec.md` is supported.
+
 ## Before you start
 
 You need:
