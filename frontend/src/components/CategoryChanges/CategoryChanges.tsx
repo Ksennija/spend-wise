@@ -1,5 +1,6 @@
 import type { CategoryChange } from '../../api/categoryChanges';
 import { categoryLabel } from '../../lib/categories';
+import { formatWholeMoney } from '../../lib/money';
 import Card from '../Card/Card';
 import styles from './CategoryChanges.module.scss';
 
@@ -8,15 +9,7 @@ type Props = {
   currency: string;
 };
 
-// Whole euros, rounded half up. The sign is in the arrow, so the amount is always positive.
-function formatWholeMoney(cents: number, currency: string): string {
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency,
-    maximumFractionDigits: 0,
-  }).format(cents / 100);
-}
-
+// The amounts are in whole units. The sign is in the arrow, so the amount is always positive.
 export default function CategoryChanges({ changes, currency }: Props) {
   return (
     <Card title={`🔎 ${changes.length} ${changes.length === 1 ? 'thing' : 'things'} changed this month`}>
