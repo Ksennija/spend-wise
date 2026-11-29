@@ -1,5 +1,6 @@
 import { jest } from "@jest/globals";
 import { getComparison } from "./comparison";
+import { onSessionEnded } from "./http";
 
 function mockFetchResponse(status: number, body: unknown) {
   const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) => ({
@@ -192,4 +193,16 @@ describe("getComparison", () => {
       expect(result).toMatchObject({ ok: true, comparison: { unconvertedCount: 0 } });
     },
   );
+
+  it("tells the app that the session ended when the server answers 401", async () => {
+    mockFetchResponse(401, { code: "unauthenticated", message: "Not logged in" });
+    const listener = jest.fn();
+    const stop = onSessionEnded(listener);
+
+    const result = await getComparison();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ ok: false, code: "unauthenticated", message: "Not logged in" });
+    stop();
+  });
 });

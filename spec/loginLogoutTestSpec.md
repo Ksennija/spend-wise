@@ -217,3 +217,59 @@
 
 **Priority:** Medium
 **Type:** Positive / Functional
+
+---
+
+# Test Case 9: A session that ends while the user is on a page
+
+**Preconditions:**
+
+- User is logged in and is on Overview, Transactions or Insights
+- The session has ended on the server (it expired, or the server was restarted)
+
+**Test Data:**
+
+- None
+
+**Steps:**
+
+1. Make the page ask the server for its data (open the page, change the month, or choose a currency)
+
+**Expected Result:**
+
+- The server answers 401, and the user is taken to the sign-in page
+- A line above the form says "Your session ended. Sign in again."
+- No "Not logged in" error and no Retry button are shown
+- Signing in again shows the Overview and removes the line
+- After a voluntary sign out, a late 401 from a request that was already on its way does not show the line
+- A 401 at startup (no session yet) and a 401 for wrong credentials are normal answers and do not show the line
+
+**Priority:** High
+**Type:** Negative / Functional
+
+---
+
+# Test Case 10: A login that leaves no session says so
+
+**Preconditions:**
+
+- User is on the sign-in page
+- The server accepts the login (200), but the session cannot be read afterwards, for example because the browser did not keep the session cookie
+
+**Test Data:**
+
+- Valid credentials
+
+**Steps:**
+
+1. Submit the sign-in form
+
+**Expected Result:**
+
+- The user stays on the sign-in page
+- The alert says "Signed in, but the session could not be started. Check that your browser allows cookies, then try again."
+- The button is enabled again
+- With wrong credentials the alert is the server's "Invalid email or password", and the session is not read
+
+**Priority:** Medium
+**Type:** Negative / Functional

@@ -8,7 +8,7 @@ h1{font-size:26px;letter-spacing:-.7px;margin:0 0 4px;padding-right:36px}.sub{co
 .field{display:grid;gap:6px;margin:15px 0}.field label{font-size:13px;font-weight:700;color:#53615a}
 input{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:white;color:var(--ink)}input:focus-visible,.btn:focus-visible,a:focus-visible{outline:3px solid #24483b55;outline-offset:2px}input:focus{border-color:var(--green)}
 .btn{font:inherit;width:100%;margin-top:8px;background:var(--green);color:white;border:0;border-radius:9px;padding:12px 15px;font-weight:700;cursor:pointer}.btn:hover{background:#1b362c}.btn:disabled{opacity:.6;cursor:not-allowed}
-.message{margin:16px 0 0;padding:12px 14px;border-radius:9px;font-size:13px}.error{background:#fbeeec;color:#8f3a33}.message[hidden]{display:none}
+.message{margin:16px 0 0;padding:12px 14px;border-radius:9px;font-size:13px}.error{background:#fbeeec;color:#8f3a33}.success{background:var(--soft);color:var(--green)}.message[hidden]{display:none}
 .switch{text-align:center;color:var(--muted);font-size:14px;margin:18px 0 0}
 @media(max-width:430px){.card{padding:22px 18px}h1{font-size:24px}}
 </style></head><body><main class="wrap">
@@ -16,11 +16,15 @@ input{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);bor
 <form class="card" id="form" novalidate>
 <a class="close" href="index.html" aria-label="Close and go back to the home page">×</a>
 <h1>Sign in</h1><p class="sub">Welcome back. Sign in to see your money.</p>
+<p class="message success" role="status" id="notice" hidden></p>
 <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
 <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
 <button class="btn" type="submit">Sign in</button>
 <p class="message error" role="alert" id="error" hidden>Invalid email or password</p>
 <p class="switch">New to SpendWise? <a href="signup.html">Sign up</a></p>
 </form></main>
-<script>document.getElementById("form").addEventListener("submit",e=>{e.preventDefault();document.getElementById("error").hidden=false})</script>
+<script>document.getElementById("form").addEventListener("submit",e=>{e.preventDefault();document.getElementById("error").hidden=false});
+// The app shows one line above the fields after sign up and when a session ended. Preview: signin.html#created or signin.html#ended
+const notices={created:"Account created. Sign in to continue.",ended:"Your session ended. Sign in again."};
+const notice=document.getElementById("notice"),text=notices[location.hash.slice(1)];if(text){notice.textContent=text;notice.hidden=false}</script>
 </body></html>

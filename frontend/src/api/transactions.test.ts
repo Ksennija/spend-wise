@@ -1,5 +1,6 @@
 import { jest } from "@jest/globals";
 import { getTransactions } from "./transactions";
+import { onSessionEnded } from "./http";
 
 function mockFetchResponse(status: number, body: unknown) {
   const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) => ({
@@ -58,6 +59,32 @@ describe("getTransactions", () => {
     await getTransactions("2026-08", "USD");
 
     expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&currency=USD");
+  });
+
+  it("asks for the rows only with convert false, after the month and the currency", async () => {
+    const fetchMock = mockFetchResponse(200, BODY);
+
+    await getTransactions("2026-08", "USD", { convert: false });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&currency=USD&convert=false");
+  });
+
+  it("asks for the rows only with just a month and convert false", async () => {
+    const fetchMock = mockFetchResponse(200, BODY);
+
+    await getTransactions("2026-08", undefined, { convert: false });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&convert=false");
+  });
+
+  it("sends no convert at all when convert is true or left out, so the server converts", async () => {
+    const fetchMock = mockFetchResponse(200, BODY);
+
+    await getTransactions("2026-08", undefined, { convert: true });
+    await getTransactions("2026-08", undefined, {});
+
+    expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/transactions?month=2026-08");
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/transactions?month=2026-08");
   });
 
   it("returns the month and the transactions with their amounts in cents", async () => {
@@ -211,4 +238,16 @@ describe("getTransactions", () => {
       expect(result).toMatchObject({ ok: true, unconvertedCount: 0 });
     },
   );
+
+  it("tells the app that the session ended when the server answers 401", async () => {
+    mockFetchResponse(401, { code: "unauthenticated", message: "Not logged in" });
+    const listener = jest.fn();
+    const stop = onSessionEnded(listener);
+
+    const result = await getTransactions();
+
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(result).toEqual({ ok: false, code: "unauthenticated", message: "Not logged in" });
+    stop();
+  });
 });

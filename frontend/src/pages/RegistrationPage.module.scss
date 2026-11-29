@@ -123,12 +123,10 @@
   }
 }
 
-.success {
-  margin: var(--space-4) 0 0;
-  padding: var(--space-3) 14px;
-  background: var(--soft);
-  border-radius: var(--radius-sm);
-  color: var(--green);
+// The rule for the password, under its field, as in frontend/design/signup.html.
+.hint {
+  margin: 0;
+  color: var(--muted-strong);
   font-size: var(--text-xs);
 }
 

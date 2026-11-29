@@ -3,9 +3,21 @@ import { Link } from 'react-router-dom';
 import { loginUser, type LoginResult } from '../api/login';
 import styles from './LoginPage.module.scss';
 
-type LoginPageProps = { onLoggedIn: () => void };
+type LoginPageProps = {
+  // Reads the session after a successful login. false: the server accepted the login, but no
+  // session could be read, which usually means the browser did not keep the session cookie.
+  onLoggedIn: () => Promise<boolean>;
+  notice?: string | null; // why the user is here, e.g. the account was created or the session ended
+};
 
-export default function LoginPage({ onLoggedIn }: LoginPageProps) {
+const SESSION_NOT_STARTED: LoginResult = {
+  ok: false,
+  code: 'session-not-started',
+  message:
+    'Signed in, but the session could not be started. Check that your browser allows cookies, then try again.',
+};
+
+export default function LoginPage({ onLoggedIn, notice }: LoginPageProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [result, setResult] = useState<LoginResult | null>(null);
@@ -19,7 +31,7 @@ export default function LoginPage({ onLoggedIn }: LoginPageProps) {
     try {
       const loginResult = await loginUser(email, password);
       if (loginResult.ok) {
-        onLoggedIn();
+        if (!(await onLoggedIn())) setResult(SESSION_NOT_STARTED);
       } else {
         setResult(loginResult);
       }
@@ -46,6 +58,11 @@ export default function LoginPage({ onLoggedIn }: LoginPageProps) {
         </Link>
         <h1 className={styles.title}>Sign in</h1>
         <p className={styles.subtitle}>Welcome back. Sign in to see your money.</p>
+        {notice && (
+          <p role="status" className={styles.notice}>
+            {notice}
+          </p>
+        )}
         <div className={styles.field}>
           <label htmlFor="email" className={styles.label}>
             Email

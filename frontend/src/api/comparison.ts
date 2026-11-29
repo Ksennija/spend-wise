@@ -1,3 +1,4 @@
+import { apiFetch } from './http';
 import { toUnconvertedCount } from './unconvertedCount';
 
 export type Totals = { spendingCents: number; incomeCents: number; netCents: number };
@@ -65,7 +66,7 @@ export async function getComparison(month?: string, currency?: string): Promise<
     if (month) params.set('month', month);
     if (currency) params.set('currency', currency);
     const query = params.toString();
-    const res = await fetch(query ? `/api/comparison?${query}` : '/api/comparison');
+    const res = await apiFetch(query ? `/api/comparison?${query}` : '/api/comparison');
     const body = await res.json();
 
     if (res.ok) {

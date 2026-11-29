@@ -80,4 +80,23 @@ describe("registerUser", () => {
     expect(result.ok).toBe(false);
     expect(result.code).toBe("server-error");
   });
+
+  it.each([
+    ["invalid-email", "Invalid email", "Enter a valid email address."],
+    ["invalid-password", "Invalid password", "Use a password of at least 8 characters."],
+  ])("replaces the vague server message for %s with one that says what to fix", async (code, serverMessage, expected) => {
+    mockFetchResponse(400, { code, message: serverMessage });
+
+    const result = await registerUser("user@example.com", "x");
+
+    expect(result).toEqual({ ok: false, code, message: expected });
+  });
+
+  it("keeps the server message for a code that has no replacement", async () => {
+    mockFetchResponse(500, { code: "server-error", message: "Something went wrong" });
+
+    const result = await registerUser("user@example.com", "ValidPass123");
+
+    expect(result.message).toBe("Something went wrong");
+  });
 });

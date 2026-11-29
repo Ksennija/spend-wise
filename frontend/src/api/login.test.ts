@@ -1,5 +1,6 @@
 import { jest } from "@jest/globals";
 import { loginUser } from "./login";
+import { onSessionEnded } from "./http";
 
 function mockFetchResponse(status: number, body: unknown) {
   const fetchMock = jest.fn(async (_url: string, _init?: RequestInit) => ({
@@ -74,5 +75,17 @@ describe("loginUser", () => {
 
     expect(result.ok).toBe(false);
     expect(result.code).toBe("server-error");
+  });
+
+  it("does not tell the app that the session ended when the credentials are wrong (401)", async () => {
+    mockFetchResponse(401, { code: "invalid-credentials", message: "Invalid email or password" });
+    const listener = jest.fn();
+    const stop = onSessionEnded(listener);
+
+    const result = await loginUser("user@example.com", "wrong-password");
+
+    expect(result.code).toBe("invalid-credentials");
+    expect(listener).not.toHaveBeenCalled();
+    stop();
   });
 });

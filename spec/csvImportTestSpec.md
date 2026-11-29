@@ -408,3 +408,32 @@
 
 **Priority:** Medium
 **Type:** Negative / Edge case
+
+---
+
+# Test Case 17: A long list of rejected rows is cut
+
+**Preconditions:**
+
+- User is logged in
+- User is on the import page
+
+**Test Data:**
+
+- Files where 20, 21, 25 and 5,000 rows are rejected (for example every amount written with a dot)
+
+**Steps:**
+
+1. Import each file
+2. Count the lines of the rejected list
+
+**Expected Result:**
+
+- With 20 rejected rows all 20 are listed, and there is no line about more
+- With 21 the first 20 are listed, followed by "and 1 more row"
+- With 25 the first 20 (rows 2 to 21) are listed, followed by "and 5 more rows"
+- With 5,000 only 21 lines are on the page, the last one "and 4980 more rows"
+- The summary above the list still says how many rows were rejected in all ("25 rows rejected")
+
+**Priority:** Low
+**Type:** Edge case / Functional
