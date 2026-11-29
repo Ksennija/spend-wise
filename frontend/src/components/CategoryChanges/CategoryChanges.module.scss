@@ -1,0 +1,40 @@
+// The changes as rows, in the style of the lists in frontend/design/insights.html: a thin line
+// between rows, the category on the left and the change on the right.
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+
+  th {
+    padding: 0 0 var(--space-2);
+    color: var(--muted-strong);
+    font-size: var(--text-xs);
+    font-weight: var(--weight-regular);
+    text-align: left;
+  }
+
+  td {
+    padding: var(--space-3) 0;
+    border-top: 1px solid var(--line);
+  }
+}
+
+.category {
+  font-weight: var(--weight-bold);
+}
+
+.change {
+  text-align: right;
+  white-space: nowrap;
+}
+
+// More spending is red and less is green. The arrow and its label say the same in words.
+.up {
+  color: var(--red-text);
+  font-weight: var(--weight-bold);
+}
+
+.down {
+  color: var(--green);
+  font-weight: var(--weight-bold);
+}

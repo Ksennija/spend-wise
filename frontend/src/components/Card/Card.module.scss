@@ -1,0 +1,12 @@
+@use "../../styles/mixins" as m;
+
+// Values follow the cards in frontend/design/insights.html.
+
+.card {
+  @include m.card;
+}
+
+.title {
+  margin: 0 0 var(--space-4);
+  font-size: var(--text-lg);
+}

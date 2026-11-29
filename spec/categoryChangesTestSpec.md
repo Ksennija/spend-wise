@@ -733,3 +733,29 @@
 **Priority:** Medium
 **Type:** Negative / Error handling
 
+
+---
+
+# Test Case 30: The page shows which month it is about
+
+**Preconditions:**
+
+- Same as Test Case 1
+
+**Test Data:**
+
+- The latest transaction is in September 2026
+
+**Steps:**
+
+1. Click "Insights" in the nav bar
+2. Look at the right side of the page header
+
+**Expected Result:**
+
+- A label with the month of the data, "September 2026", is shown next to the title
+- The label is also shown when the page says there are no transactions or no changes
+- While the page is loading, and when it could not load, there is no label
+
+**Priority:** Low
+**Type:** Functional

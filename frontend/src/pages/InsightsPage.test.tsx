@@ -69,6 +69,34 @@ describe("InsightsPage", () => {
     expect(screen.getByRole("cell", { name: "Decrease €25" })).not.toBeNull();
   });
 
+  it("shows the title and a subtitle, and the month of the data as a pill once it has loaded", async () => {
+    mockApi({ "/api/category-changes": [WITH_CHANGES] });
+
+    render(<InsightsPage />);
+
+    expect(screen.getByRole("heading", { level: 1, name: "Insights" })).not.toBeNull();
+    expect(screen.getByText("What changed in your spending this month")).not.toBeNull();
+    expect(screen.queryByText("September 2026")).toBeNull();
+    expect(await screen.findByText("September 2026")).not.toBeNull();
+  });
+
+  it("shows the month pill with the empty message too", async () => {
+    mockApi({ "/api/category-changes": [NO_CHANGES] });
+
+    render(<InsightsPage />);
+
+    expect(await screen.findByText("September 2026")).not.toBeNull();
+  });
+
+  it("has no month pill when the data could not be loaded", async () => {
+    mockApi({ "/api/category-changes": [{ status: 500, body: { code: "server-error", message: "Something went wrong" } }] });
+
+    render(<InsightsPage />);
+
+    await screen.findByRole("alert");
+    expect(screen.queryByText(/20\d\d$/)).toBeNull();
+  });
+
   it("shows a notice above the table when some amounts use an older exchange rate (Criterion 8)", async () => {
     mockApi({
       "/api/category-changes": [{ status: 200, body: { ...WITH_CHANGES.body, ratesApproximate: true } }],

@@ -1,3 +1,4 @@
+import Message from "../Message/Message";
 import styles from "./Loading.module.scss";
 
 type LoadingProps = {
@@ -8,12 +9,15 @@ type LoadingProps = {
 // What a page shows while it waits for its data. Every page says it the same way. A screen reader
 // is told once (role="status"), so a second "Loading…" on the same page must not announce itself.
 export default function Loading({ inline = false, announce = true }: LoadingProps) {
-  return (
-    <p
-      role={announce ? "status" : undefined}
-      className={inline ? styles.inline : styles.box}
-    >
-      Loading…
-    </p>
-  );
+  const role = announce ? "status" : undefined;
+
+  if (inline) {
+    return (
+      <p role={role} className={styles.inline}>
+        Loading…
+      </p>
+    );
+  }
+
+  return <Message role={role}>Loading…</Message>;
 }

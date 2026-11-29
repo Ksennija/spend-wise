@@ -1,0 +1,9 @@
+// The look the pages had: a white box with a thin border and rounded corners.
+
+.box {
+  margin: 0 0 var(--space-4);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+}

@@ -1,12 +1,4 @@
-// The look the pages had: a white bordered box for a whole page, and a small grey note inside a card.
-
-.box {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-}
+// The small grey note inside a card. The box for a whole page is the shared Message.
 
 .inline {
   margin: 0;
