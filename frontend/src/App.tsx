@@ -6,6 +6,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
+import Loading from "./components/Loading/Loading";
 import NavBar from "./components/NavBar/NavBar";
 import InsightsPage from "./pages/InsightsPage";
 import LandingPage from "./pages/LandingPage";
@@ -47,7 +48,7 @@ function App() {
   }
 
   if (session.status === "loading") {
-    return <p role="status">Loading…</p>;
+    return <Loading />;
   }
 
   if (session.status === "logged-in") {

@@ -5,6 +5,7 @@ import {
 } from "../api/categoryChanges";
 import CategoryChanges from "../components/CategoryChanges/CategoryChanges";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
+import Loading from "../components/Loading/Loading";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
 import { useCurrency } from "../hooks/useCurrency";
 
@@ -70,9 +71,7 @@ export default function InsightsPage() {
     <div>
       <h1>Insights</h1>
 
-      {(view.status === "loading" || rejectedCurrency) && (
-        <p role="status">Loading…</p>
-      )}
+      {(view.status === "loading" || rejectedCurrency) && <Loading />}
 
       {view.status === "error" && !rejectedCurrency && (
         <ErrorMessage message={view.message} onRetry={retry} />
