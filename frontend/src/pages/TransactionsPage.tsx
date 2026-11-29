@@ -4,6 +4,7 @@ import { getTransactions, type Transaction } from "../api/transactions";
 import CategoryFilter from "../components/CategoryFilter/CategoryFilter";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import Loading from "../components/Loading/Loading";
+import Message from "../components/Message/Message";
 import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
 import SearchBox from "../components/SearchBox/SearchBox";
@@ -156,10 +157,10 @@ export default function TransactionsPage() {
       </PageHeader>
 
       {noTransactions && (
-        <p className={styles.message}>
+        <Message>
           No transactions yet. Import a CSV file on the{" "}
           <Link to="/overview">Overview page</Link>.
-        </p>
+        </Message>
       )}
 
       {view.status === "error" && (
