@@ -4,8 +4,17 @@ import { loginUser, type LoginResult } from '../api/login';
 import styles from './LoginPage.module.scss';
 
 type LoginPageProps = {
-  onLoggedIn: () => void;
+  // Reads the session after a successful login. false: the server accepted the login, but no
+  // session could be read, which usually means the browser did not keep the session cookie.
+  onLoggedIn: () => Promise<boolean>;
   notice?: string | null; // why the user is here, e.g. the account was created or the session ended
+};
+
+const SESSION_NOT_STARTED: LoginResult = {
+  ok: false,
+  code: 'session-not-started',
+  message:
+    'Signed in, but the session could not be started. Check that your browser allows cookies, then try again.',
 };
 
 export default function LoginPage({ onLoggedIn, notice }: LoginPageProps) {
@@ -22,7 +31,7 @@ export default function LoginPage({ onLoggedIn, notice }: LoginPageProps) {
     try {
       const loginResult = await loginUser(email, password);
       if (loginResult.ok) {
-        onLoggedIn();
+        if (!(await onLoggedIn())) setResult(SESSION_NOT_STARTED);
       } else {
         setResult(loginResult);
       }

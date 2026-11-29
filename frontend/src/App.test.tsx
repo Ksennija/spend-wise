@@ -256,6 +256,52 @@ describe("App", () => {
     expect(screen.getByText(/user@example\.com/)).not.toBeNull();
   });
 
+  it("tells the user on the sign in page that the account was created, and drops the message after signing in", async () => {
+    mockApi({
+      "GET /api/me": [NOT_LOGGED_IN, LOGGED_IN_ME],
+      "POST /api/register": [{ status: 201, body: { code: "registered", message: "Registered" } }],
+      "POST /api/login": [{ status: 200, body: { code: "logged-in", message: "Logged in" } }],
+      "GET /api/comparison": [COMPARISON],
+      "GET /api/transactions?month=2026-09&convert=false": [NO_RECENT_TRANSACTIONS],
+    });
+    render(
+      <MemoryRouter initialEntries={["/signup"]}>
+        <App />
+      </MemoryRouter>
+    );
+    await userEvent.type(await screen.findByLabelText(/email/i), "new@example.com");
+    await userEvent.type(screen.getByLabelText(/password/i), "ValidPass123");
+    await userEvent.click(screen.getByRole("button", { name: /sign up/i }));
+
+    expect((await screen.findByRole("status")).textContent).toBe("Account created. Sign in to continue.");
+
+    await userEvent.type(screen.getByLabelText(/email/i), "new@example.com");
+    await userEvent.type(screen.getByLabelText(/password/i), "ValidPass123");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+    expect(await screen.findByRole("heading", { level: 1, name: "Overview" })).not.toBeNull();
+    expect(screen.queryByText("Account created. Sign in to continue.")).toBeNull();
+  });
+
+  it("says so, and stays on the sign in page, when the login is accepted but the session cannot be read", async () => {
+    mockApi({
+      "GET /api/me": [NOT_LOGGED_IN, NOT_LOGGED_IN],
+      "POST /api/login": [{ status: 200, body: { code: "logged-in", message: "Logged in" } }],
+    });
+    render(
+      <MemoryRouter initialEntries={["/signin"]}>
+        <App />
+      </MemoryRouter>
+    );
+    await userEvent.type(await screen.findByLabelText(/email/i), "user@example.com");
+    await userEvent.type(screen.getByLabelText(/password/i), "ValidPass123");
+    await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Signed in, but the session could not be started. Check that your browser allows cookies, then try again."
+    );
+    expect(screen.getByRole("heading", { level: 1, name: "Sign in" })).not.toBeNull();
+  });
+
   it("redirects a signed-out user opening /overview to the sign in page", async () => {
     mockApi({ "GET /api/me": [NOT_LOGGED_IN] });
 

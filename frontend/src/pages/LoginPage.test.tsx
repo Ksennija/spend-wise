@@ -14,7 +14,7 @@ function mockFetchResponse(status: number, body: unknown) {
   return fetchMock;
 }
 
-function renderPage(onLoggedIn = jest.fn()) {
+function renderPage(onLoggedIn: () => Promise<boolean> = jest.fn(async () => true)) {
   render(
     <MemoryRouter>
       <LoginPage onLoggedIn={onLoggedIn} />
@@ -35,7 +35,7 @@ describe("LoginPage", () => {
 
   it("calls onLoggedIn after logging in with correct credentials", async () => {
     const fetchMock = mockFetchResponse(200, { code: "logged-in", message: "Logged in" });
-    const onLoggedIn = jest.fn();
+    const onLoggedIn = jest.fn(async () => true);
 
     renderPage(onLoggedIn);
     await fillAndSubmit("user@example.com", "ValidPass123");
@@ -48,7 +48,7 @@ describe("LoginPage", () => {
 
   it("shows the generic error as an alert and does not call onLoggedIn when the credentials are wrong", async () => {
     mockFetchResponse(401, { code: "invalid-credentials", message: "Invalid email or password" });
-    const onLoggedIn = jest.fn();
+    const onLoggedIn = jest.fn(async () => true);
 
     renderPage(onLoggedIn);
     await fillAndSubmit("user@example.com", "WrongPassword123");
@@ -126,7 +126,7 @@ describe("LoginPage", () => {
   it("shows the notice that says why the user is here, as a status", () => {
     render(
       <MemoryRouter>
-        <LoginPage onLoggedIn={jest.fn()} notice="Your session ended. Sign in again." />
+        <LoginPage onLoggedIn={jest.fn(async () => true)} notice="Your session ended. Sign in again." />
       </MemoryRouter>
     );
 
@@ -137,5 +137,40 @@ describe("LoginPage", () => {
     renderPage();
 
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("says so when the server accepted the login but no session could be read, instead of doing nothing", async () => {
+    mockFetchResponse(200, { code: "logged-in", message: "Logged in" });
+    const onLoggedIn = jest.fn(async () => false);
+
+    renderPage(onLoggedIn);
+    await fillAndSubmit("user@example.com", "ValidPass123");
+
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Signed in, but the session could not be started. Check that your browser allows cookies, then try again."
+    );
+    expect(onLoggedIn).toHaveBeenCalledTimes(1);
+    expect((screen.getByRole("button", { name: /sign in/i }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("shows no such message when the session could be read", async () => {
+    mockFetchResponse(200, { code: "logged-in", message: "Logged in" });
+
+    renderPage(jest.fn(async () => true));
+    await fillAndSubmit("user@example.com", "ValidPass123");
+    await screen.findByRole("button", { name: /sign in/i });
+
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("does not read the session when the credentials are wrong", async () => {
+    mockFetchResponse(401, { code: "invalid-credentials", message: "Invalid email or password" });
+    const onLoggedIn = jest.fn(async () => true);
+
+    renderPage(onLoggedIn);
+    await fillAndSubmit("user@example.com", "wrong-password");
+
+    expect((await screen.findByRole("alert")).textContent).toBe("Invalid email or password");
+    expect(onLoggedIn).not.toHaveBeenCalled();
   });
 });

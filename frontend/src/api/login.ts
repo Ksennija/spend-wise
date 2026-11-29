@@ -1,4 +1,4 @@
-export type LoginCode = 'logged-in' | 'invalid-credentials' | 'server-error';
+export type LoginCode = 'logged-in' | 'invalid-credentials' | 'server-error' | 'session-not-started';
 
 export type LoginResult = { ok: boolean; code: LoginCode; message: string };
 

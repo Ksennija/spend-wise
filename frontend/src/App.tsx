@@ -26,6 +26,7 @@ type SessionState =
   | { status: "logged-in"; user: CurrentUser };
 
 const SESSION_ENDED_NOTICE = "Your session ended. Sign in again.";
+const ACCOUNT_CREATED_NOTICE = "Account created. Sign in to continue.";
 
 function toSessionState(user: CurrentUser | null): SessionState {
   return user ? { status: "logged-in", user } : { status: "logged-out" };
@@ -60,10 +61,13 @@ function App() {
     });
   }, [isSignedIn]);
 
-  async function loadSession() {
+  // true when the signed-in user could be read. false after a login the server accepted means the
+  // browser did not keep the session cookie.
+  async function loadSession(): Promise<boolean> {
     const user = await getCurrentUser();
     setSession(toSessionState(user));
     if (user) setNotice(null);
+    return user !== null;
   }
 
   if (session.status === "loading") {
@@ -120,7 +124,12 @@ function App() {
         <Route
           path="/signup"
           element={
-            <RegistrationPage onRegistered={() => navigate("/signin")} />
+            <RegistrationPage
+              onRegistered={() => {
+                setNotice(ACCOUNT_CREATED_NOTICE);
+                navigate("/signin");
+              }}
+            />
           }
         />
         <Route path="/overview" element={<Navigate to="/signin" replace />} />

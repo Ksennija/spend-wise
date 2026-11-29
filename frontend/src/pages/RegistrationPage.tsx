@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { registerUser, type RegisterResult } from '../api/register';
 import styles from './RegistrationPage.module.scss';
 
-type RegistrationPageProps = { onRegistered?: () => void };
+type RegistrationPageProps = { onRegistered: () => void }; // the app shows the sign-in page, which says the account was created
 
 export default function RegistrationPage({ onRegistered }: RegistrationPageProps) {
   const [email, setEmail] = useState('');
@@ -18,8 +18,11 @@ export default function RegistrationPage({ onRegistered }: RegistrationPageProps
     setResult(null);
     try {
       const registerResult = await registerUser(email, password);
-      setResult(registerResult);
-      if (registerResult.ok) onRegistered?.();
+      if (registerResult.ok) {
+        onRegistered();
+      } else {
+        setResult(registerResult);
+      }
     } finally {
       setPending(false);
     }
@@ -68,19 +71,18 @@ export default function RegistrationPage({ onRegistered }: RegistrationPageProps
             name="password"
             type="password"
             autoComplete="new-password"
+            aria-describedby="password-hint"
             className={styles.input}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <p id="password-hint" className={styles.hint}>
+            At least 8 characters
+          </p>
         </div>
         <button type="submit" className={styles.button} disabled={pending}>
           Sign up
         </button>
-        {result?.ok && (
-          <p role="status" className={styles.success}>
-            {result.message}
-          </p>
-        )}
         {result && !result.ok && (
           <p role="alert" className={styles.error}>
             {result.message}
