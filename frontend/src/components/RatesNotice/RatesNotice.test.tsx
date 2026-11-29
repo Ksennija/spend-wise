@@ -23,4 +23,46 @@ describe("RatesNotice", () => {
 
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  describe("unconverted", () => {
+    it("says that 1 transaction in a currency we can't convert is not included", () => {
+      render(<RatesNotice variant="unconverted" count={1} />);
+
+      expect(screen.getByRole("note").textContent).toBe(
+        "1 transaction in a currency we can't convert is not included."
+      );
+    });
+
+    it("uses the plural for more than one transaction", () => {
+      render(<RatesNotice variant="unconverted" count={3} />);
+
+      expect(screen.getByRole("note").textContent).toBe(
+        "3 transactions in currencies we can't convert are not included."
+      );
+    });
+
+    it("says nothing when there are none, so a page need not check first", () => {
+      const { container } = render(<RatesNotice variant="unconverted" count={0} />);
+
+      expect(screen.queryByRole("note")).toBeNull();
+      expect(container.textContent).toBe("");
+    });
+
+    it("is a note, not a status", () => {
+      render(<RatesNotice variant="unconverted" count={2} />);
+
+      expect(screen.queryByRole("status")).toBeNull();
+    });
+
+    it("can show together with the older-rate note", () => {
+      render(
+        <>
+          <RatesNotice />
+          <RatesNotice variant="unconverted" count={1} />
+        </>
+      );
+
+      expect(screen.getAllByRole("note")).toHaveLength(2);
+    });
+  });
 });
