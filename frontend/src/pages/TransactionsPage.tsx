@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { getTransactions, type Transaction } from "../api/transactions";
 import Card from "../components/Card/Card";
@@ -21,6 +21,7 @@ import {
   type MonthResult,
 } from "../hooks/useMonthNavigation";
 import { useCurrency } from "../hooks/useCurrency";
+import { useCurrencySync } from "../hooks/useCurrencySync";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { describeCategories } from "../lib/categories";
 import { formatMoney, formatSignedMoney } from "../lib/money";
@@ -129,7 +130,7 @@ function describeTransactions(count: number): string {
 }
 
 export default function TransactionsPage() {
-  const { selected, report, forget } = useCurrency();
+  const { selected } = useCurrency();
   // Only the user's own choice goes to the server. Without one the server picks the currency.
   const { view, requested, latestMonth, load } = useMonthNavigation((month) =>
     fetchTransactions(month, selected)
@@ -183,29 +184,15 @@ export default function TransactionsPage() {
       : null;
   const ratesApproximate = view.status === "ready" && view.data.ratesApproximate;
 
-  // The currency the server used is what the dropdown shows until the user chooses one.
-  useEffect(() => {
-    if (view.status === "ready" && view.data.currency) report(view.data.currency);
-  }, [view, report]);
-
-  // A saved currency the server does not know is forgotten, and the month loads again without it.
-  // Until then the page waits instead of showing an error.
-  const rejectedCurrency =
-    view.status === "error" &&
-    view.code === "invalid-currency" &&
-    selected !== undefined;
-  useEffect(() => {
-    if (rejectedCurrency) forget();
-  }, [rejectedCurrency, forget]);
-
-  // Choosing another currency loads the month on screen again. The search, the categories and the
-  // tab belong to the page, so they stay.
-  const loadedWith = useRef(selected);
-  useEffect(() => {
-    if (loadedWith.current === selected) return;
-    loadedWith.current = selected;
-    load(requested);
-  }, [selected, requested, load]);
+  // The currency the server used is shown in the dropdown. A saved currency the server does not
+  // know is forgotten and the page waits (rejectedCurrency) instead of showing an error. Choosing
+  // another currency loads the month on screen again; the search, the categories and the tab
+  // belong to the page, so they stay.
+  const { rejected: rejectedCurrency } = useCurrencySync({
+    used: view.status === "ready" ? view.data.currency : undefined,
+    failure: view.status === "error" ? view.code : undefined,
+    onChange: () => load(requested),
+  });
 
   return (
     <div>
