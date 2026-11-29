@@ -6,6 +6,13 @@ import { getMonthlyTransactions } from '../services/transactionsService.js';
 
 const CURRENCY_PATTERN = /^[A-Za-z]{3}$/;
 
+// convert=false asks for the rows only, without converted amounts. It is true when left out.
+function parseConvert(value: unknown): boolean | null {
+  if (value === undefined || value === 'true') return true;
+  if (value === 'false') return false;
+  return null;
+}
+
 export function transactionsRoutes(): Router {
   const router = Router();
 
@@ -22,8 +29,14 @@ export function transactionsRoutes(): Router {
       return;
     }
 
+    const convert = parseConvert(req.query.convert);
+    if (convert === null) {
+      res.status(400).json({ code: 'invalid-convert', message: 'convert must be true or false' });
+      return;
+    }
+
     try {
-      const result = await getMonthlyTransactions(req.session.userId!, month, currency);
+      const result = await getMonthlyTransactions(req.session.userId!, month, currency, undefined, { convert });
       res.status(200).json({ code: 'transactions', ...result });
     } catch (error) {
       if (error instanceof InvalidCurrencyError) {

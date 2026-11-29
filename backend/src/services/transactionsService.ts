@@ -25,6 +25,29 @@ export type MonthlyTransactions = {
 
 const DEFAULT_CURRENCY = 'EUR';
 
+export type TransactionsOptions = {
+  // false: do not convert at all, for a caller that only needs the rows themselves (such as the
+  // newest transactions on the Overview). No exchange rate is looked up, so a rate outage or an
+  // unknown currency cannot affect the answer.
+  convert?: boolean;
+};
+
+// The rows without converted amounts: a rate outage, or a caller that did not ask for conversion.
+function withoutConversion(
+  month: string,
+  currency: string,
+  rows: CategorizedTransaction[],
+): MonthlyTransactions {
+  return {
+    month,
+    currency,
+    ratesAvailable: false,
+    ratesApproximate: false,
+    unconvertedCount: 0,
+    transactions: rows.map((row) => ({ ...row, convertedAmountCents: null })),
+  };
+}
+
 // Categories are worked out here on every read, not stored. Each transaction keeps its own amount
 // and currency and also gets its amount converted into one currency with the rate of its own day,
 // for totals. When no currency is asked for, the most common currency of the month is used.
@@ -34,12 +57,15 @@ export async function getMonthlyTransactions(
   requestedMonth: string | undefined,
   requestedCurrency?: string,
   fetchRates?: FetchRates,
+  options: TransactionsOptions = {},
 ): Promise<MonthlyTransactions> {
   const month = await resolveMonth(userId, requestedMonth);
   const { start, end } = monthBounds(month);
   const rows = await findTransactionsInRange(userId, start, end);
   const currency = requestedCurrency?.toUpperCase() ?? mostCommonCurrency(rows) ?? DEFAULT_CURRENCY;
   const categorized = rows.map((row) => ({ ...row, category: categorize(row) }));
+
+  if (options.convert === false) return withoutConversion(month, currency, categorized);
 
   try {
     const converted = await convertRowsToCurrency(categorized, currency, fetchRates);
@@ -53,13 +79,6 @@ export async function getMonthlyTransactions(
     };
   } catch (error) {
     if (!(error instanceof RateServiceError)) throw error; // an unknown currency is the caller's mistake
-    return {
-      month,
-      currency,
-      ratesAvailable: false,
-      ratesApproximate: false,
-      unconvertedCount: 0,
-      transactions: categorized.map((row) => ({ ...row, convertedAmountCents: null })),
-    };
+    return withoutConversion(month, currency, categorized);
   }
 }
