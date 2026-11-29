@@ -12,6 +12,7 @@ SpendWise exists to show someone who earns enough why they do not save. For that
 - A pure function that returns exactly one category for any transaction
 - `GET /api/transactions` returns a `category` for every transaction
 - Unmatched transactions get the category "other", except unknown deposits (a positive amount that matches no rule and has no refund word), which get "income"
+- Money going out is never "income": the income rule is skipped for a negative amount, whatever its words say, and the later rules are tried
 - The categories are computed on read, not stored
 - Matching is by whole words, in lower case (case and accents ignored)
 
@@ -74,10 +75,11 @@ const rules = [
 - A keyword matches whole words only, so `RENT` matches "Rent August" but not "Current account", and `SHELL` does not match "Shelley"
 - A keyword of several words (`DEUTSCHE BAHN`, `ACCOUNT FEE`) matches those words next to each other
 - Punctuation and extra spaces are ignored, so "Netflix.com" matches `NETFLIX`
-- The first rule (top to bottom) with a matching keyword decides. The order of the list is part of the behaviour
+- The first rule (top to bottom) with a matching keyword decides. The order of the list is part of the behaviour. The one exception is the income rule, which is skipped for a negative amount (see below)
 - A transaction that matches no rule is "other", unless its amount is positive: an unknown deposit is "income", except a deposit with a refund word, which is "other"
 - The refund words are `REFUND`, `REVERSAL`, `ERSTATTUNG`, `RUCKERSTATTUNG` and `GUTSCHRIFT`, matched like any keyword. `REIMBURSEMENT` is not one, because an expense reimbursement is income. A refund is "other" so that it reduces spending in the monthly comparison and the category changes
-- The amount and its sign are used only for that last step, never to override a rule. A refund that matches a shop stays in that shop's category (the Amazon refund of +18.99 is "shopping"), as agreed for the overview
+- **The income rule never applies to money going out.** A payment to "Acme GmbH" (-50.00) or "Salary advance paid back" (-300.00) is not income: the income rule is skipped, the later rules are tried, and with no match the category is "other". A payment that also matches a later rule gets that one ("Acme GmbH, Amazon order", -1.00 is "shopping"). An amount of zero keeps "income" when it matches an income word. Insights counts such a payment as spending, like the Overview does
+- Apart from that one rule and the last step, the amount and its sign are never used to override a rule. A refund that matches a shop stays in that shop's category (the Amazon refund of +18.99 is "shopping"), as agreed for the overview
 - A negative or zero amount that matches no rule is "other" (Anna Weber, -25.00)
 - Every transaction gets exactly one category, never none
 
@@ -161,6 +163,7 @@ Backend, unit (`categorize.test.ts`, no database):
 - punctuation does not hide a match ("Netflix.com", "REWE-Markt")
 - the first matching rule wins when two rules match
 - a positive amount that matches a shop stays in the shop's category
+- a negative amount never gets "income" from a rule: it tries the later rules and is "other" when none match, while the same words with a positive amount give "income" and an amount of zero keeps "income"
 - a positive amount that matches no rule is "income", or "other" when it has a refund word; a negative or zero one is "other"
 - empty or symbol-only text gives "other" (negative amount) or "income" (positive amount)
 - rule list check: every rule uses an existing category id, uppercase keywords, and no keyword is empty

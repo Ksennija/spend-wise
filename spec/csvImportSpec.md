@@ -22,7 +22,7 @@ Based on `spec/samples/bank-export-sample.csv`.
 - Required columns, matched by header name, case-insensitive, in any order: `Booking date`, `Counterparty`, `Details`, `Amount`, `Currency`
 - Other columns (`Value date`, `Balance`, ...) are ignored
 - `Booking date`: `DD.MM.YYYY`, must be a real calendar date
-- `Amount`: signed decimal with `,` as the decimal separator and at most 2 decimals, e.g. `-12,50`, `3200,00`. Negative is money out, positive is money in
+- `Amount`: signed decimal with `,` as the decimal separator and at most 2 decimals, e.g. `-12,50`, `3200,00`. Negative is money out, positive is money in. The amount is at most 21,474,836.47 in either direction, which is what the database column holds (a 32-bit integer of cents)
 - `Counterparty` and `Details`: text; at least one must be non-empty
 - `Currency`: three letters (e.g. `EUR`), stored upper-cased (no conversion). The import does not check that the exchange rate service knows the code, so a typo such as `EUX` is imported. Its amounts are then left out of converted totals and counted (see `monthComparisonSpec.md`, `unconvertedCount`)
 - Limits: 2 MB file size, 5,000 data rows
@@ -43,7 +43,7 @@ Multipart upload, field name `file`. Requires a logged-in user.
 Success body: `{ code: 'imported', imported: n, duplicates: n, rejected: [{ row, reason }] }`.
 
 - Row numbers count the header as row 1, so the first data row is row 2
-- Reject reasons: `invalid-date`, `invalid-amount`, `invalid-currency`, `empty-description`. A row with several problems is reported once, with the first reason in that order
+- Reject reasons: `invalid-date`, `invalid-amount`, `amount-too-large`, `invalid-currency`, `empty-description`. A row with several problems is reported once, with the first reason in that order. A row whose amount is too large is rejected on its own: the other rows of the file are imported, and the answer is not an error
 - Valid rows are imported even when other rows are rejected (partial success)
 - Valid rows are stored all-or-nothing: if storing fails, none of them are kept
 

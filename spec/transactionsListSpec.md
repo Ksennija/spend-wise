@@ -139,6 +139,7 @@ For the summary cards and the currency:
 - **A rate outage does not hide the list.** When the rate service cannot answer, the answer is still 200 with the complete list, `ratesAvailable` is false and every `convertedAmountCents` is `null`. The page can then show the list and leave out the totals
 - A *requested* currency the rate service does not know is a mistake of the caller: 400 `invalid-currency`. It is told apart from a stored transaction in an unknown currency by asking the service about the requested currency alone (see `currencyConversionSpec.md`, Converting a list of rows)
 - The conversion is shared with the monthly comparison and the category changes (`backend/src/services/convertRows.ts`), so all three use the same rates and rounding
+- **Not converting:** `?convert=false` asks for the rows only. No exchange rate is looked up, so a rate outage, a stored currency the rate service does not know, or an unreadable rate answer cannot affect the answer. Each row keeps its own amount, currency and category with `convertedAmountCents: null`, and the response has `ratesAvailable: false`, `ratesApproximate: false` and `unconvertedCount: 0`, and the `currency` it would have used. It is for a caller that only needs the rows, such as the newest transactions on the Overview. `convert` must be `true` or `false`; left out it is `true`
 - Amounts are added by their sign (money in above zero, money out below), as the Income and Expenses tabs split them. A refund is therefore money in here, where the Overview treats it as spending given back. The totals of this page can differ from the Overview's income and spending when there are refunds
 
 ## Error cases
@@ -150,6 +151,7 @@ For the summary cards and the currency:
 | `month` given more than once                     | 400 `invalid-month`                                              |
 | `currency` malformed (`EURO`, `E1`) or given more than once | 400 `invalid-currency`, "Currency must be a three-letter code" |
 | `currency` (the requested one) the rate service does not know | 400 `invalid-currency`                                      |
+| `convert` is not `true` or `false`, or is given more than once | 400 `invalid-convert`, "convert must be true or false" |
 | A stored transaction has a currency the rate service does not know | Not an error: 200, that transaction has `convertedAmountCents: null` and is counted in `unconvertedCount` |
 | Rate service down or without a rate              | Not an error: 200, the complete list, `ratesAvailable: false`, `convertedAmountCents: null` |
 | Database or unexpected error                     | 500 `server-error`, "Something went wrong", logged on the server |
@@ -183,6 +185,7 @@ Backend (`backend/src/transactions.test.ts`, supertest with the real test databa
 
 - returns the month's transactions, newest first, with all fields
 - includes the first and last day of the month and excludes the days before and after
+- `convert=false` returns the rows without converted amounts and without any rate lookup, is not broken by an unknown stored currency, and `convert=true` converts as usual; `convert` with any other value, or given twice, is a 400 `invalid-convert`
 - keeps each original amount and currency next to the converted amount, and converts into the currency from the query, picks the most common currency itself, rejects a malformed or unknown currency, and returns the list without converted amounts when the rate service is down
 - without `month`: the month of the latest transaction. With no transactions: the current month and an empty list. An explicit month wins over newer data
 - never includes another user's transactions

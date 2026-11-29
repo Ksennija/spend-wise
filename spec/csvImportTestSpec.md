@@ -381,3 +381,30 @@
 
 **Priority:** Medium
 **Type:** Positive / Functional
+
+---
+
+# Test Case 16: An amount too large for the database rejects only its row
+
+**Preconditions:**
+
+- A user is logged in
+
+**Test Data:**
+
+- A file with a valid row, a row with the amount `99999999999,99` (currency `IDR`) and a row with exactly `21474836,47`
+
+**Steps:**
+
+1. Import the file
+
+**Expected Result:**
+
+- Status 200 (not 500) and `code` `imported`
+- The valid row and the row with `21474836,47` are imported (the largest amount that is accepted, in either direction)
+- The oversized row is rejected with its row number and the reason `amount-too-large`, and the page shows "Row 3: amount too large"
+- `21474836,48` is rejected, and an amount with hundreds of digits is rejected too
+- A row that is also wrong in another way is reported once: not an amount comes first, then too large, then the currency
+
+**Priority:** Medium
+**Type:** Negative / Edge case

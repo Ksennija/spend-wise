@@ -1069,3 +1069,55 @@
 
 **Priority:** Medium
 **Type:** Edge case / UI
+
+---
+
+# Test Case 42: The rows only, without conversion
+
+**Preconditions:**
+
+- A user is logged in
+- The user has an EUR transaction and a USD transaction in 2026-08, and a transaction in a currency the rate service does not know
+- The rate service is down, or answers 422 for the unknown currency
+
+**Test Data:**
+
+- `GET /api/transactions?month=2026-08&convert=false`
+
+**Steps:**
+
+1. Send the request
+
+**Expected Result:**
+
+- Status 200, never 400 or 502, and the rate service is not asked at all
+- Every transaction is listed, newest first, with its own `amountCents`, `currency` and `category`
+- Every `convertedAmountCents` is `null`, `ratesAvailable` is false, `ratesApproximate` is false and `unconvertedCount` is 0
+- `convert=true`, or no `convert`, converts as in Test Case 25
+
+**Priority:** High
+**Type:** Positive / API
+
+---
+
+# Test Case 43: An invalid convert value is rejected
+
+**Preconditions:**
+
+- A user is logged in
+
+**Test Data:**
+
+- `GET /api/transactions?month=2026-08&convert=yes`, `convert=1`, `convert=FALSE`, an empty `convert=`, and `convert=false&convert=true`
+
+**Steps:**
+
+1. Send each request
+
+**Expected Result:**
+
+- Status 400 and `code` `invalid-convert` with the message "convert must be true or false" for each
+- No transaction is read and no rate is looked up
+
+**Priority:** Low
+**Type:** Negative / API
