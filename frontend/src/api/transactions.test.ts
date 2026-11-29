@@ -60,6 +60,32 @@ describe("getTransactions", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&currency=USD");
   });
 
+  it("asks for the rows only with convert false, after the month and the currency", async () => {
+    const fetchMock = mockFetchResponse(200, BODY);
+
+    await getTransactions("2026-08", "USD", { convert: false });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&currency=USD&convert=false");
+  });
+
+  it("asks for the rows only with just a month and convert false", async () => {
+    const fetchMock = mockFetchResponse(200, BODY);
+
+    await getTransactions("2026-08", undefined, { convert: false });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&convert=false");
+  });
+
+  it("sends no convert at all when convert is true or left out, so the server converts", async () => {
+    const fetchMock = mockFetchResponse(200, BODY);
+
+    await getTransactions("2026-08", undefined, { convert: true });
+    await getTransactions("2026-08", undefined, {});
+
+    expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/transactions?month=2026-08");
+    expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/transactions?month=2026-08");
+  });
+
   it("returns the month and the transactions with their amounts in cents", async () => {
     mockFetchResponse(200, BODY);
 

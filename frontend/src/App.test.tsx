@@ -231,7 +231,7 @@ describe("App", () => {
     mockApi({
       "GET /api/me": [LOGGED_IN_ME],
       "GET /api/comparison": [COMPARISON],
-      "GET /api/transactions?month=2026-09": [NO_RECENT_TRANSACTIONS],
+      "GET /api/transactions?month=2026-09&convert=false": [NO_RECENT_TRANSACTIONS],
       "POST /api/logout": [
         {
           status: 500,
@@ -394,7 +394,7 @@ describe("App", () => {
       "Overview",
       {
         "GET /api/comparison": [COMPARISON],
-        "GET /api/transactions?month=2026-09": [NO_RECENT_TRANSACTIONS],
+        "GET /api/transactions?month=2026-09&convert=false": [NO_RECENT_TRANSACTIONS],
       },
     ],
     [
@@ -459,7 +459,7 @@ describe("App", () => {
         true,
         {
           "GET /api/comparison": [COMPARISON],
-          "GET /api/transactions?month=2026-09": [NO_RECENT_TRANSACTIONS],
+          "GET /api/transactions?month=2026-09&convert=false": [NO_RECENT_TRANSACTIONS],
         },
       ],
       ["/insights", true, { "GET /api/category-changes": [NO_CATEGORY_CHANGES] }],
@@ -490,7 +490,7 @@ describe("App", () => {
       mockApi({
         "GET /api/me": [LOGGED_IN_ME],
         "GET /api/comparison": [COMPARISON],
-        "GET /api/transactions?month=2026-09": [NO_RECENT_TRANSACTIONS],
+        "GET /api/transactions?month=2026-09&convert=false": [NO_RECENT_TRANSACTIONS],
         "GET /api/category-changes": [NO_CATEGORY_CHANGES],
       });
       render(

@@ -336,7 +336,7 @@ describe("OverviewPage", () => {
     };
 
     it("shows the three newest transactions with category, date and signed amount", async () => {
-      mockApi({ "/api/comparison": [SEPTEMBER], "/api/transactions?month=2026-09": [SEPTEMBER_TRANSACTIONS] });
+      mockApi({ "/api/comparison": [SEPTEMBER], "/api/transactions?month=2026-09&convert=false": [SEPTEMBER_TRANSACTIONS] });
 
       renderPage();
       await screen.findByText("REWE");
@@ -364,12 +364,12 @@ describe("OverviewPage", () => {
 
       renderPage();
       await screen.findByRole("article", { name: INCOME });
-      expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-09");
+      expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-09&convert=false");
 
       await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
       await screen.findByRole("heading", { name: "August 2026" });
 
-      expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08");
+      expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&convert=false");
     });
 
     it("says so when the month has no transactions", async () => {
@@ -383,7 +383,7 @@ describe("OverviewPage", () => {
     it("shows an alert in the card, and keeps the cards, when the transactions cannot be loaded", async () => {
       mockApi({
         "/api/comparison": [SEPTEMBER],
-        "/api/transactions?month=2026-09": [{ status: 500, body: { code: "server-error", message: "Something went wrong" } }],
+        "/api/transactions?month=2026-09&convert=false": [{ status: 500, body: { code: "server-error", message: "Something went wrong" } }],
       });
 
       renderPage();
@@ -577,6 +577,16 @@ describe("OverviewPage", () => {
       expect(urls(fetchMock, "/api/comparison").at(-1)).toBe("/api/comparison?month=2026-08&currency=GBP");
     });
 
+    it("asks for the recent transactions without conversion and without a currency, even when one is chosen", async () => {
+      localStorage.setItem("spendwise.currency", "USD");
+      const fetchMock = mockApi({ "/api/comparison?currency=USD": [USD_SEPTEMBER] });
+
+      renderWithCurrency();
+      await screen.findByRole("article", { name: INCOME });
+
+      expect(urls(fetchMock, "/api/transactions")).toEqual(["/api/transactions?month=2026-09&convert=false"]);
+    });
+
     it("does not load the recent transactions again when the currency changes, they are not converted", async () => {
       const GBP_SEPTEMBER = comparison("2026-09", "2026-08", totals(320000, 296000), totals(310000, 259000), "GBP");
       const fetchMock = mockApi({
@@ -589,7 +599,7 @@ describe("OverviewPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Pick GBP" }));
       await screen.findByText("£3,200.00");
 
-      expect(urls(fetchMock, "/api/transactions")).toEqual(["/api/transactions?month=2026-09"]);
+      expect(urls(fetchMock, "/api/transactions")).toEqual(["/api/transactions?month=2026-09&convert=false"]);
     });
 
     it("keeps the saved currency when the answer says some transactions are left out", async () => {

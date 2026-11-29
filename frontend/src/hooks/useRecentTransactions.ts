@@ -17,7 +17,8 @@ export function useRecentTransactions(month: string | null, reloadKey = 0): Rece
   useEffect(() => {
     if (!month) return;
     let cancelled = false;
-    getTransactions(month).then((result) => {
+    // Only the rows are shown, in their own currency, so nothing needs converting.
+    getTransactions(month, undefined, { convert: false }).then((result) => {
       if (cancelled) return;
       const view: RecentView = result.ok
         ? { status: 'ready', transactions: result.transactions.slice(0, RECENT_COUNT) }

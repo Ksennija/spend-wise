@@ -59,11 +59,19 @@ function toTransaction(value: unknown): Transaction | null {
 // Without a month the server reports the month of the user's most recent transaction. Without a
 // currency it converts the amounts into the most common currency of the month.
 // An answer without the converted-amount fields still works: it counts as "no converted amounts".
-export async function getTransactions(month?: string, currency?: string): Promise<TransactionsResult> {
+// convert: false asks for the rows only, with no converted amounts and no exchange rate lookup. For a
+// page that only shows the rows, such as the newest transactions on the Overview, which then cannot
+// be affected by a rate outage or a currency the rate service does not know.
+export async function getTransactions(
+  month?: string,
+  currency?: string,
+  options: { convert?: boolean } = {},
+): Promise<TransactionsResult> {
   try {
     const params = new URLSearchParams();
     if (month) params.set('month', month);
     if (currency) params.set('currency', currency);
+    if (options.convert === false) params.set('convert', 'false');
     const query = params.toString();
     const res = await fetch(query ? `/api/transactions?${query}` : '/api/transactions');
     const body = await res.json();
