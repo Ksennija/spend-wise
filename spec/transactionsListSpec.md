@@ -11,6 +11,7 @@ After importing a bank CSV (`csvImportSpec.md`) the user can see monthly totals 
 - A list of the user's transactions for one month, in a card. Each row shows the counterparty, the category and the date, and the amount (the same rows as the recent transactions on the Overview)
 - The page opens on the latest month that has transactions. The user can move to the previous and next month
 - Loading, error and empty states
+- Summary cards above the list: Money in, Money out and Net of the transactions shown, in the currency the user chooses (see Summary cards and currency)
 - A new endpoint `GET /api/transactions` that returns the signed-in user's transactions for a month
 - A refactor first: the month navigation moves out of `OverviewPage` into shared code (see Shared month navigation)
 
@@ -32,8 +33,26 @@ After importing a bank CSV (`csvImportSpec.md`) the user can see monthly totals 
 - The heading names the month, e.g. "September 2026"
 - Month navigation: "Previous month" and "Next month" buttons. "Next month" is disabled on the latest month with transactions (the month the page opened on). "Previous month" is not limited
 - CSV text (counterparty, details) is rendered as text only, never as HTML
-- Money is formatted for display only. No money arithmetic in the browser
+- Money is formatted for display only. The only arithmetic in the browser is the addition of whole cents of amounts the server has already converted, for the summary cards. There are no exchange rates and no decimals in it
+- **Summary cards** and the **currency** are described in Summary cards and currency
 - The page is part of the authenticated area. A logged-out user is redirected to sign in
+
+## Summary cards and currency
+
+Three cards sit between the header and the "All transactions" card, as in `frontend/design/transactions.html`: **Money in**, **Money out** and **Net**.
+
+- **What they add up:** the converted amounts (`convertedAmountCents`, see Converted amounts) of the rows that are shown, so they follow the search, the checked categories and the tab. Money in is the sum of the amounts above zero and Money out the sum of the amounts below zero (shown without a sign). Net is money in minus money out and shows its sign ("+€2,207.71", "-€12.00", "€0.00" for zero). A transaction of zero counts as neither
+- **Under each value:** how many transactions it adds up ("1 transaction", "5 transactions", "0 transactions"). Net says "Money in minus money out"
+- **Colour:** Money in is green when above zero. Net is green when positive and red when negative. Money out stays in the normal text colour. The words carry the meaning too, so colour is never the only signal
+- **Currency:** the amounts are shown in the `currency` of the response, formatted like the Overview. The rows keep their own amount and currency
+- **The dropdown:** the currency dropdown is shown in the bar above the heading, as on the Overview and Insights, with the same shared choice. The page asks for the user's own choice only (`?currency=`); without one the server picks the currency and the dropdown shows it
+- **Choosing another currency** loads the month on screen again. The search, the categories and the tab stay
+- **A saved currency the server rejects** (`invalid-currency`) is forgotten, the month loads again without it, and no error is shown. An invalid currency when none was chosen is shown as an error
+- **When the cards are not shown:** while loading or reloading, after an error, for a month without transactions, and when the user has no transactions at all
+- **A search that matches nothing** still shows the cards, with €0.00 and "0 transactions", because they describe what is shown
+- **Older rates:** when some amounts use an older exchange rate (`ratesApproximate`) the note "Some amounts use an older exchange rate because current rates are unavailable." is shown above the cards
+- **Rates not available:** when the server could not convert (`ratesAvailable` is false, or the answer has no converted amounts), there are no cards, and the note "Totals are unavailable right now because exchange rates could not be loaded. Your transactions are all listed below." is shown. The list is complete and no error is shown. A month without transactions shows no note
+- The totals follow the signs, like the Income and Expenses tabs, so a refund counts as money in. They can differ from the Overview's income and spending when there are refunds
 
 ## States
 
@@ -44,6 +63,8 @@ After importing a bank CSV (`csvImportSpec.md`) the user can see monthly totals 
 | Month with no transactions but others exist | "No transactions in September 2026." The month buttons stay                                                           |
 | Any error                                   | An alert with an error message and a Retry button                                                                     |
 | Moving to another month fails               | The error and a Retry button replace the list, as on the Overview. Retry asks for the month again                    |
+| Exchange rates not available                | The complete list, no cards and the note "Totals are unavailable right now…". No error                               |
+| Some amounts use an older exchange rate     | The cards and the note "Some amounts use an older exchange rate…" above them                                         |
 
 ## Shared month navigation
 
@@ -58,6 +79,14 @@ After importing a bank CSV (`csvImportSpec.md`) the user can see monthly totals 
 
 - `frontend/src/api/transactions.ts` (new), modelled on `api/comparison.ts`: `getTransactions(month?)`. It validates the body and returns a generic server error for a malformed body or a failed request
 - `frontend/src/pages/TransactionsPage.tsx` (new): a "Transactions" heading, `MonthNav` and the list of transactions (`TransactionList`). It replaces the Transactions placeholder in `frontend/src/App.tsx` (`PRIVATE_PLACEHOLDERS`)
+
+For the summary cards and the currency:
+
+- `frontend/src/api/transactions.ts`: `getTransactions(month?, currency?)` sends `?currency=` and reads `currency`, `ratesAvailable`, `ratesApproximate` and `convertedAmountCents`. An answer without these fields counts as "no converted amounts"
+- `frontend/src/lib/transactionTotals.ts` (new): `totalTransactions` adds the converted amounts by sign and returns null when one is missing. `frontend/src/lib/money.ts` (new): `formatMoney` and `formatSignedMoney`
+- `frontend/src/components/StatGrid` (new): the row of summary cards, three across, two on a tablet and one on a phone. The cards are the existing `StatCard`
+- `frontend/src/components/RatesNotice`: a `variant` for the "Totals are unavailable" text
+- `frontend/src/App.tsx`: the Transactions route shows the currency dropdown
 
 ## Backend change
 
@@ -136,6 +165,10 @@ After importing a bank CSV (`csvImportSpec.md`) the user can see monthly totals 
 - A signed-out request to the endpoint returns 401 and an invalid month returns 400
 - After importing `spec/samples/bank-export-sample.csv`, September 2026 shows 18 transactions and August 2026 shows 18
 - The Overview works exactly as before
+- Three cards, Money in, Money out and Net, show the totals of the rows shown, in the currency of the response, and follow the search, the category filter and the tabs
+- The dropdown on Transactions reloads the month in the chosen currency and keeps the search, the categories and the tab. A rejected saved currency is forgotten without an error
+- With no converted amounts the list is complete, there are no cards and a note says the totals are unavailable. With an older exchange rate the cards show with a note
+- The cards are hidden while loading, after an error, for a month without transactions and for a user without transactions
 
 ## Tests
 
@@ -154,7 +187,11 @@ Frontend (fetch mocked by URL, as in `OverviewPage.test.tsx`):
 - `lib/months.test.ts`: `formatMonth("2026-09")` is "September 2026" and `nextMonth("2026-12")` is "2027-01"
 - `useMonthNavigation`, tested through the pages: loading then ready, keeps the previous data while loading, ignores an outdated response, error and retry
 - `TransactionsPage.test.tsx`: rows and order, signed amounts and currencies, the count, the tabs, `DD.MM.YYYY` dates, the no-transactions message with its link, the empty-month message, Previous/Next with the disabled Next on the latest month, a year boundary, error with Retry, a failure while moving shows the error and Retry instead of the list
-- `App.test.tsx`: `/transactions` shows the page (replaces the placeholder heading test) and a signed-out `/transactions` still redirects to sign in
+- `TransactionsPage.test.tsx`, summary cards: the three cards with their counts, the response currency, converted amounts instead of the original ones, following the tab, the search and the category filter, zeros for a search that matches nothing, no cards in each hidden state and while reloading, both notes, and an answer without the converted amounts
+- `TransactionsPage.test.tsx`, currency: no currency sent when none is chosen, the saved currency sent from the start, the month reloaded with the new currency, the month and the tab kept, a rejected saved currency forgotten, an invalid-currency error shown when none was chosen, and Retry keeping the choice
+- `lib/transactionTotals.test.ts` and `lib/money.test.ts`: sums by sign, zero ignored, whole cents added exactly, a missing converted amount gives no totals, signs and formatting
+- `api/transactions.test.ts`: the currency in the request and the new fields, including the tolerant reading
+- `App.test.tsx`: `/transactions` shows the page (replaces the placeholder heading test) and the currency dropdown, and a signed-out `/transactions` still redirects to sign in
 - `OverviewPage.test.tsx` and the Overview cases in `App.test.tsx` pass unchanged after the refactor
 
 ## Assumptions
@@ -171,7 +208,8 @@ Frontend (fetch mocked by URL, as in `OverviewPage.test.tsx`):
 - Categories and the category filter (the next two tickets)
 - Pagination, search and sorting controls
 - Editing, deleting or recategorizing transactions
-- Showing converted amounts or totals in the list rows. The response carries the converted amounts for the summary cards (a later ticket)
+- Showing converted amounts in the list rows. A row keeps its own amount and currency
+- A chart, a comparison with the previous month and totals per category on this page
 - Keeping the selected month when moving between Overview and Transactions
 - Showing which months have data (Previous month is not limited)
 - Keeping the CSV row order for transactions on the same day (needs a new column; a later ticket)

@@ -769,3 +769,215 @@
 
 **Priority:** Low
 **Type:** Edge case / API
+
+---
+
+# Test Case 31: The summary cards add up the month
+
+**Preconditions:**
+
+- A user is logged in
+- The latest month has an income of 120.00 and two expenses, 4.90 and 72.18, all in EUR, and the exchange rates are available
+
+**Test Data:**
+
+- None
+
+**Steps:**
+
+1. Open Transactions
+
+**Expected Result:**
+
+- Three cards are shown above the "All transactions" card: Money in "€120.00" (1 transaction), Money out "€77.08" (2 transactions) and Net "+€42.92" ("Money in minus money out")
+- Money in and a positive Net are green, Money out is in the normal text colour
+- The amounts are in the currency of the response and the rows keep their own amounts
+
+**Priority:** High
+**Type:** Positive / UI
+
+---
+
+# Test Case 32: The cards follow the search, the categories and the tab
+
+**Preconditions:**
+
+- Same as Test Case 31
+
+**Test Data:**
+
+- Search "rewe", the category Groceries, and the Expenses tab, one at a time
+
+**Steps:**
+
+1. Click the Expenses tab
+2. Back on All, type "rewe" in the search box
+3. Clear the search and check the category Groceries
+
+**Expected Result:**
+
+- Expenses: Money in "€0.00" (0 transactions), Money out "€77.08", Net "-€77.08" in red
+- Search "rewe": Money out "€72.18" (1 transaction), Money in "€0.00"
+- Groceries: Money out adds up only the grocery transactions
+- The cards change with the list, with no new request
+
+**Priority:** High
+**Type:** Positive / UI
+
+---
+
+# Test Case 33: A search that matches nothing shows zeros
+
+**Preconditions:**
+
+- Same as Test Case 31
+
+**Test Data:**
+
+- Search "zzz"
+
+**Steps:**
+
+1. Type "zzz" in the search box
+
+**Expected Result:**
+
+- The list says that no transactions match
+- The cards stay, with "€0.00" and "0 transactions" for Money in and Money out, and "€0.00" without a sign for Net
+
+**Priority:** Medium
+**Type:** Edge case / UI
+
+---
+
+# Test Case 34: The cards are not shown when there is nothing to add up
+
+**Preconditions:**
+
+- A user is logged in
+
+**Test Data:**
+
+- A month without transactions, a user without any transactions, a failed request, and a month that is loading
+
+**Steps:**
+
+1. Move to a month without transactions
+2. Open Transactions as a user without any transactions
+3. Make the request fail
+4. Move to another month and look while it loads
+
+**Expected Result:**
+
+- No cards in any of these cases
+- Loading shows no cards, and the new month's cards appear when it has arrived
+- No note is shown for a month without transactions
+
+**Priority:** Medium
+**Type:** Edge case / UI
+
+---
+
+# Test Case 35: The currency dropdown reloads the month and keeps the filters
+
+**Preconditions:**
+
+- Same as Test Case 31
+- The user has moved to the previous month and selected the Expenses tab
+
+**Test Data:**
+
+- Currency GBP
+
+**Steps:**
+
+1. Look at the bar above the heading
+2. Choose "GBP · British Pound" in the dropdown
+
+**Expected Result:**
+
+- The dropdown is shown on Transactions, with the same choice as on the Overview and Insights
+- The request is `GET /api/transactions?month=<that month>&currency=GBP`
+- The cards show the amounts in pounds. The month, the search, the categories and the tab stay
+- Without a choice the first request has no `currency` and the dropdown shows the server's currency
+
+**Priority:** High
+**Type:** Positive / UI
+
+---
+
+# Test Case 36: A saved currency the server rejects is forgotten
+
+**Preconditions:**
+
+- The browser has a saved currency the server rejects with `invalid-currency`
+
+**Test Data:**
+
+- Saved currency: XYZ
+
+**Steps:**
+
+1. Open Transactions
+
+**Expected Result:**
+
+- The page asks for `?currency=XYZ`, gets `invalid-currency`, and asks again without a currency
+- No error is shown, the saved currency is removed from the browser, and the dropdown shows the server's currency
+- When no currency was chosen, an `invalid-currency` answer is shown as an error and the page does not ask again
+
+**Priority:** Medium
+**Type:** Negative / Error handling
+
+---
+
+# Test Case 37: Exchange rates are not available
+
+**Preconditions:**
+
+- A user is logged in with transactions in the latest month
+- The answer has `ratesAvailable` false, or has no converted amounts
+
+**Test Data:**
+
+- None
+
+**Steps:**
+
+1. Open Transactions
+
+**Expected Result:**
+
+- All the transactions are listed, with their own amounts
+- No cards are shown, and the note "Totals are unavailable right now because exchange rates could not be loaded. Your transactions are all listed below." is shown
+- No error and no Retry button are shown
+- A month without transactions shows no note
+
+**Priority:** High
+**Type:** Negative / UI
+
+---
+
+# Test Case 38: An older exchange rate is reported
+
+**Preconditions:**
+
+- Same as Test Case 31
+- The answer has `ratesApproximate` true
+
+**Test Data:**
+
+- None
+
+**Steps:**
+
+1. Open Transactions
+
+**Expected Result:**
+
+- The cards are shown
+- The note "Some amounts use an older exchange rate because current rates are unavailable." is shown above them
+- When the rates are exact no note is shown
+
+**Priority:** Low
+**Type:** Edge case / UI
