@@ -59,6 +59,13 @@
   .money.income { color:#27845b; }
   .empty { display:none; padding:32px; text-align:center; color:#5d6a63; }
   .foot { color:var(--muted); font-size:12px; padding:15px 22px; border-top:1px solid var(--line); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin:0 0 18px; }
+  .card { background:white; border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .label { font-size:13px; color:var(--muted); }
+  .value { font-size:25px; font-weight:800; margin:8px 0; }
+  .value.green { color:#27845b; }
+  .value.red { color:var(--red); }
+  .note { font-size:13px; color:var(--muted); }
   @media (max-width:700px) {
     .app { margin:16px auto; padding:0 13px 30px; }
     .userbar { margin-top:25px; }
@@ -67,6 +74,12 @@
     .content-head { padding:18px 15px 13px; } .tools,.tabs { padding-left:15px; padding-right:15px; }
     .transaction { padding:12px 15px; gap:10px; }
     .money { font-size:13px; }
+    .grid { grid-template-columns:1fr 1fr; }
+    .card { padding:14px; }
+    .value { font-size:20px; }
+  }
+  @media (max-width:430px) {
+    .grid { grid-template-columns:1fr; }
   }
 </style>
 </head>
@@ -77,6 +90,12 @@
     <div><h1>Transactions</h1><p class="sub">Manage and track your money</p></div>
     <div class="month-nav" role="group" aria-label="Month"><button class="nav-btn" type="button">Previous month</button><span class="pill">November 2026</span><button class="nav-btn" type="button" disabled>Next month</button></div>
   </section>
+
+  <div class="grid">
+    <div class="card"><div class="label">Money in</div><div class="value green">€3,200.00</div><div class="note">1 transaction</div></div>
+    <div class="card"><div class="label">Money out</div><div class="value">€992.29</div><div class="note">5 transactions</div></div>
+    <div class="card"><div class="label">Net</div><div class="value green">+€2,207.71</div><div class="note">Money in minus money out</div></div>
+  </div>
 
   <main class="content">
     <div class="content-head"><h2>All transactions</h2><span class="count" id="count">6 of 24 transactions</span></div>
