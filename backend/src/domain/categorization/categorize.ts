@@ -24,6 +24,9 @@ const REFUND_KEYWORDS = ['REFUND', 'REVERSAL', 'ERSTATTUNG', 'RUCKERSTATTUNG', '
 export function categorize({ counterparty, details, amountCents }: CategorizableTransaction): Category {
   const haystack = normalize(`${counterparty} ${details}`);
   for (const rule of rules) {
+    // Money going out is never income, whatever the words say ("Acme" is a payee as well as an
+    // employer). The income rule is skipped and the later rules are tried; no match gives "other".
+    if (rule.category === 'income' && amountCents < 0) continue;
     if (rule.keywords.some((keyword) => haystack.includes(normalize(keyword)))) return rule.category;
   }
   // No rule matched: money coming in is income, anything else is "other".

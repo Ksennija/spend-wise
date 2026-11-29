@@ -191,4 +191,17 @@ describe('getCategoryChanges', () => {
 
     expect(result.unconvertedCount).toBe(0);
   });
+
+  it('counts a payment to a payee that matches an income word as spending, not as income', async () => {
+    await prisma.transaction.createMany({
+      data: [
+        tx(userId, '2026-08-05', -10000, 'Acme GmbH'),
+        tx(userId, '2026-09-10', -15000, 'Acme GmbH'),
+      ],
+    });
+
+    const result = await getCategoryChanges(userId, HOME, noRates);
+
+    expect(result.changes).toEqual([{ category: 'other', direction: 'up', amountCents: 5000 }]);
+  });
 });

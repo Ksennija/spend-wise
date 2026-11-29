@@ -76,6 +76,23 @@ describe("GET /api/transactions", () => {
     ]);
   });
 
+  it("gives money going out the other category, not income, when its words match an income rule", async () => {
+    const { agent, userId } = await loggedInAgent(USER_EMAIL);
+    await prisma.transaction.createMany({
+      data: [
+        { ...tx("2026-08-10", -5000, "EUR", "Acme GmbH"), userId },
+        { ...tx("2026-08-11", 5000, "EUR", "Acme GmbH"), userId },
+      ],
+    });
+
+    const res = await agent.get("/api/transactions?month=2026-08");
+
+    expect(res.body.transactions.map((t: { amountCents: number; category: string }) => [t.amountCents, t.category])).toEqual([
+      [5000, "income"],
+      [-5000, "other"],
+    ]);
+  });
+
   it("gives every transaction a category from the rules", async () => {
     const { agent, userId } = await loggedInAgent(USER_EMAIL);
     const row = (counterparty: string, details: string, amountCents: number) => ({
