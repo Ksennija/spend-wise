@@ -44,18 +44,99 @@ describe("getTransactions", () => {
     expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08");
   });
 
+  it("requests the given currency", async () => {
+    const fetchMock = mockFetchResponse(200, BODY);
+
+    await getTransactions(undefined, "USD");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/transactions?currency=USD");
+  });
+
+  it("requests the given month and currency together", async () => {
+    const fetchMock = mockFetchResponse(200, BODY);
+
+    await getTransactions("2026-08", "USD");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&currency=USD");
+  });
+
   it("returns the month and the transactions with their amounts in cents", async () => {
     mockFetchResponse(200, BODY);
 
     const result = await getTransactions();
 
-    expect(result).toEqual({ ok: true, month: "2026-09", transactions: [ITEM] });
+    expect(result).toEqual({
+      ok: true,
+      month: "2026-09",
+      currency: undefined,
+      ratesAvailable: false,
+      ratesApproximate: false,
+      transactions: [{ ...ITEM, convertedAmountCents: null }],
+    });
   });
 
   it("returns an empty list for a month without transactions", async () => {
     mockFetchResponse(200, { code: "transactions", month: "2026-07", transactions: [] });
 
-    expect(await getTransactions("2026-07")).toEqual({ ok: true, month: "2026-07", transactions: [] });
+    expect(await getTransactions("2026-07")).toEqual({
+      ok: true,
+      month: "2026-07",
+      currency: undefined,
+      ratesAvailable: false,
+      ratesApproximate: false,
+      transactions: [],
+    });
+  });
+
+  it("returns the currency, the rate flags and the converted amount of each transaction", async () => {
+    mockFetchResponse(200, {
+      ...BODY,
+      currency: "USD",
+      ratesAvailable: true,
+      ratesApproximate: true,
+      transactions: [{ ...ITEM, convertedAmountCents: -530 }],
+    });
+
+    const result = await getTransactions();
+
+    expect(result).toEqual({
+      ok: true,
+      month: "2026-09",
+      currency: "USD",
+      ratesAvailable: true,
+      ratesApproximate: true,
+      transactions: [{ ...ITEM, convertedAmountCents: -530 }],
+    });
+  });
+
+  it("keeps the list when the rates were not available: no converted amounts, no error", async () => {
+    mockFetchResponse(200, {
+      ...BODY,
+      currency: "EUR",
+      ratesAvailable: false,
+      ratesApproximate: false,
+      transactions: [{ ...ITEM, convertedAmountCents: null }],
+    });
+
+    const result = await getTransactions();
+
+    expect(result).toMatchObject({ ok: true, ratesAvailable: false });
+    expect(result.ok && result.transactions[0]?.convertedAmountCents).toBeNull();
+  });
+
+  it("treats rate flags that are not true or false as false, and a converted amount that is not a number as none", async () => {
+    mockFetchResponse(200, {
+      ...BODY,
+      currency: 5,
+      ratesAvailable: "yes",
+      ratesApproximate: 1,
+      transactions: [{ ...ITEM, convertedAmountCents: "-530" }],
+    });
+
+    const result = await getTransactions();
+
+    expect(result).toMatchObject({ ok: true, currency: undefined, ratesAvailable: false, ratesApproximate: false });
+    expect(result.ok && result.transactions[0]?.convertedAmountCents).toBeNull();
   });
 
   it("returns the code and message of an error response", async () => {

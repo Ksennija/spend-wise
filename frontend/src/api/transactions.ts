@@ -6,10 +6,19 @@ export type Transaction = {
   amountCents: number; // negative is money out
   currency: string; // the currency the transaction was imported in
   category: string; // category id, e.g. "eating-out"
+  // The amount in the currency of the response. Missing or null when the server could not convert.
+  convertedAmountCents?: number | null;
 };
 
 export type TransactionsResult =
-  | { ok: true; month: string; transactions: Transaction[] } // month: YYYY-MM
+  | {
+      ok: true;
+      month: string; // YYYY-MM
+      currency: string | undefined; // the currency of the converted amounts
+      ratesAvailable: boolean; // false: the list is complete but has no converted amounts
+      ratesApproximate: boolean; // true: some amounts use an older exchange rate
+      transactions: Transaction[];
+    }
   | { ok: false; code: string; message: string };
 
 const SERVER_ERROR: TransactionsResult = {
@@ -39,20 +48,34 @@ function toTransaction(value: unknown): Transaction | null {
     amountCents: item.amountCents,
     currency: item.currency,
     category: item.category,
+    convertedAmountCents: typeof item.convertedAmountCents === 'number' ? item.convertedAmountCents : null,
   };
 }
 
-// Without a month the server reports the month of the user's most recent transaction.
-export async function getTransactions(month?: string): Promise<TransactionsResult> {
+// Without a month the server reports the month of the user's most recent transaction. Without a
+// currency it converts the amounts into the most common currency of the month.
+// An answer without the converted-amount fields still works: it counts as "no converted amounts".
+export async function getTransactions(month?: string, currency?: string): Promise<TransactionsResult> {
   try {
-    const res = await fetch(month ? `/api/transactions?month=${month}` : '/api/transactions');
+    const params = new URLSearchParams();
+    if (month) params.set('month', month);
+    if (currency) params.set('currency', currency);
+    const query = params.toString();
+    const res = await fetch(query ? `/api/transactions?${query}` : '/api/transactions');
     const body = await res.json();
 
     if (res.ok) {
       if (typeof body?.month !== 'string' || !Array.isArray(body?.transactions)) return SERVER_ERROR;
       const transactions = body.transactions.map(toTransaction);
       if (transactions.some((t: Transaction | null) => t === null)) return SERVER_ERROR;
-      return { ok: true, month: body.month, transactions };
+      return {
+        ok: true,
+        month: body.month,
+        currency: typeof body.currency === 'string' ? body.currency : undefined,
+        ratesAvailable: body.ratesAvailable === true,
+        ratesApproximate: body.ratesApproximate === true,
+        transactions,
+      };
     }
 
     if (typeof body?.code !== 'string' || typeof body?.message !== 'string') {
