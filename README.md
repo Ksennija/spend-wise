@@ -121,7 +121,11 @@ In `backend/.env`, set:
 - `DATABASE_URL`: your Postgres connection string, for example `postgresql://user:password@localhost:5432/money_lens`, or the Docker one above. The database must already exist.
 - `SESSION_SECRET`: a long random string. Generate one with `openssl rand -hex 32`.
 
-Optional: `TRUST_PROXY` and `DB_POOL_MAX` (see `backend/.env.example`).
+Optional: `TRUST_PROXY`, `DB_POOL_MAX` and `SHUTDOWN_TIMEOUT_MS` (see `backend/.env.example`).
+
+### Behind a proxy
+
+With `NODE_ENV=production` the session cookie is `secure`, so the browser only keeps it over HTTPS. If a proxy ends HTTPS and talks plain HTTP to the backend, set `TRUST_PROXY` to the number of proxies in front of it (for example `1`). Without it a login answers 200 but no cookie is stored, so nobody stays signed in, and the rate limiter sees every client as the proxy. The backend prints a warning at startup when `NODE_ENV=production` and `TRUST_PROXY` is not set. Ignore it if the backend handles HTTPS itself.
 
 ## Running
 
