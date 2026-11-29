@@ -465,7 +465,7 @@ describe("App", () => {
       ["/insights", true, { "GET /api/category-changes": [NO_CATEGORY_CHANGES] }],
       [
         "/transactions",
-        false,
+        true,
         {
           "GET /api/transactions": [
             { status: 200, body: { code: "transactions", month: "2026-09", transactions: [] } },

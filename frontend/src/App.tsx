@@ -75,7 +75,10 @@ function App() {
             path="/overview"
             element={signedIn(<OverviewPage />, true)}
           />
-          <Route path="/transactions" element={signedIn(<TransactionsPage />)} />
+          <Route
+            path="/transactions"
+            element={signedIn(<TransactionsPage />, true)}
+          />
           <Route path="/insights" element={signedIn(<InsightsPage />, true)} />
           <Route path="*" element={<ErrorPage signedIn />} />
         </Routes>

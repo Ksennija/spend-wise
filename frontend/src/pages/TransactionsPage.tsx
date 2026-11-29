@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { getTransactions, type Transaction } from "../api/transactions";
 import Card from "../components/Card/Card";
@@ -17,6 +17,7 @@ import {
   useMonthNavigation,
   type MonthResult,
 } from "../hooks/useMonthNavigation";
+import { useCurrency } from "../hooks/useCurrency";
 import { useDebouncedValue } from "../hooks/useDebouncedValue";
 import { describeCategories } from "../lib/categories";
 import { formatMonth } from "../lib/months";
@@ -25,16 +26,29 @@ import styles from "./TransactionsPage.module.scss";
 // How long the search waits after the last keystroke before it filters the list.
 const SEARCH_DELAY_MS = 300;
 
-type MonthTransactions = { month: string; transactions: Transaction[] };
+type MonthTransactions = {
+  month: string;
+  currency: string | undefined; // the currency of the converted amounts
+  ratesAvailable: boolean;
+  ratesApproximate: boolean;
+  transactions: Transaction[];
+};
 
 async function fetchTransactions(
-  month: string | undefined
+  month: string | undefined,
+  currency: string | undefined
 ): Promise<MonthResult<MonthTransactions>> {
-  const result = await getTransactions(month);
+  const result = await getTransactions(month, currency);
   if (!result.ok) return result;
   return {
     ok: true,
-    data: { month: result.month, transactions: result.transactions },
+    data: {
+      month: result.month,
+      currency: result.currency,
+      ratesAvailable: result.ratesAvailable,
+      ratesApproximate: result.ratesApproximate,
+      transactions: result.transactions,
+    },
   };
 }
 
@@ -105,8 +119,11 @@ function describeCount(shownCount: number, total: number): string {
 }
 
 export default function TransactionsPage() {
-  const { view, requested, latestMonth, load } =
-    useMonthNavigation(fetchTransactions);
+  const { selected, report, forget } = useCurrency();
+  // Only the user's own choice goes to the server. Without one the server picks the currency.
+  const { view, requested, latestMonth, load } = useMonthNavigation((month) =>
+    fetchTransactions(month, selected)
+  );
   // Category ids to show. Empty means all.
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   // What the user typed, and the trimmed text the list uses. The list follows the typing after a
@@ -144,6 +161,30 @@ export default function TransactionsPage() {
   const monthHasTransactions =
     view.status === "ready" && view.data.transactions.length > 0;
 
+  // The currency the server used is what the dropdown shows until the user chooses one.
+  useEffect(() => {
+    if (view.status === "ready" && view.data.currency) report(view.data.currency);
+  }, [view, report]);
+
+  // A saved currency the server does not know is forgotten, and the month loads again without it.
+  // Until then the page waits instead of showing an error.
+  const rejectedCurrency =
+    view.status === "error" &&
+    view.code === "invalid-currency" &&
+    selected !== undefined;
+  useEffect(() => {
+    if (rejectedCurrency) forget();
+  }, [rejectedCurrency, forget]);
+
+  // Choosing another currency loads the month on screen again. The search, the categories and the
+  // tab belong to the page, so they stay.
+  const loadedWith = useRef(selected);
+  useEffect(() => {
+    if (loadedWith.current === selected) return;
+    loadedWith.current = selected;
+    load(requested);
+  }, [selected, requested, load]);
+
   return (
     <div>
       <PageHeader title="Transactions" subtitle="Manage and track your money">
@@ -164,11 +205,11 @@ export default function TransactionsPage() {
         </Message>
       )}
 
-      {view.status === "error" && (
+      {view.status === "error" && !rejectedCurrency && (
         <ErrorMessage message={view.message} onRetry={() => load(requested)} />
       )}
 
-      {view.status === "loading" && !shown && <Loading />}
+      {((view.status === "loading" && !shown) || rejectedCurrency) && <Loading />}
 
       {shown && (
         <Card
