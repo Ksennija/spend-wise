@@ -1,0 +1,40 @@
+Booking date;Value date;Counterparty;Details;Amount;Currency;Balance
+01.10.2026;01.10.2026;Acme GmbH;Salary October;3200,00;EUR;7415,88
+01.10.2026;01.10.2026;Sunrise Estates;Rent October;-1100,00;EUR;6315,88
+02.10.2026;02.10.2026;REWE Markt;Card payment groceries;-62,15;EUR;6253,73
+04.10.2026;04.10.2026;Café Luna;Card payment coffee;-4,20;EUR;6249,53
+05.10.2026;05.10.2026;Netflix;Subscription;-12,99;EUR;6236,54
+06.10.2026;06.10.2026;Spotify;Subscription;-10,99;EUR;6225,55
+08.10.2026;08.10.2026;Stadtwerke;Electricity October;-78,00;EUR;6147,55
+09.10.2026;09.10.2026;Lidl;Card payment groceries;-41,86;EUR;6105,69
+11.10.2026;11.10.2026;Trattoria Roma;Card payment restaurant;-48,50;EUR;6057,19
+12.10.2026;12.10.2026;Deutsche Bahn;Train ticket;-45,90;EUR;6011,29
+14.10.2026;14.10.2026;Zara;Card payment clothing;-89,95;EUR;5921,34
+15.10.2026;15.10.2026;FitLife;Gym membership;-29,90;EUR;5891,44
+17.10.2026;17.10.2026;Apotheke am Markt;Card payment pharmacy;-17,45;EUR;5873,99
+19.10.2026;19.10.2026;Amazon;Online order;-34,99;EUR;5839,00
+21.10.2026;21.10.2026;Cinemaxx;Cinema tickets;-23,00;EUR;5816,00
+23.10.2026;23.10.2026;Shell;Fuel;-58,40;EUR;5757,60
+26.10.2026;26.10.2026;Anna Weber;Birthday gift;-25,00;EUR;5732,60
+29.10.2026;29.10.2026;Bank;Account fee;-4,90;EUR;5727,70
+01.11.2026;01.11.2026;Acme GmbH;Salary November;3200,00;EUR;8927,70
+01.11.2026;01.11.2026;Sunrise Estates;Rent November;-1100,00;EUR;7827,70
+02.11.2026;02.11.2026;Edeka;Card payment groceries;-73,28;EUR;7754,42
+03.11.2026;03.11.2026;Café Luna;Card payment coffee;-3,80;EUR;7750,62
+03.11.2026;03.11.2026;Café Luna;Card payment coffee;-3,80;EUR;7746,82
+05.11.2026;05.11.2026;Netflix;Subscription;-12,99;EUR;7733,83
+05.11.2026;05.11.2026;Spotify;Subscription;-10,99;EUR;7722,84
+07.11.2026;07.11.2026;Stadtwerke;Electricity November;-84,50;EUR;7638,34
+08.11.2026;08.11.2026;REWE Markt;Card payment groceries;-58,92;EUR;7579,42
+10.11.2026;10.11.2026;Restaurant Alte Post;Card payment restaurant;-67,80;EUR;7511,62
+12.11.2026;12.11.2026;Deutsche Bahn;Train ticket;-39,90;EUR;7471,72
+13.11.2026;13.11.2026;Acme GmbH;Travel reimbursement;120,00;EUR;7591,72
+15.11.2026;15.11.2026;FitLife;Gym membership;-29,90;EUR;7561,82
+16.11.2026;16.11.2026;Amazon;Online order;-129,00;EUR;7432,82
+18.11.2026;18.11.2026;Zara;Card payment clothing;-54,95;EUR;7377,87
+20.11.2026;20.11.2026;Cinemaxx;Cinema tickets;-23,00;EUR;7354,87
+22.11.2026;22.11.2026;Shell;Fuel;-64,25;EUR;7290,62
+24.11.2026;24.11.2026;Lidl;Card payment groceries;-36,47;EUR;7254,15
+25.11.2026;25.11.2026;Amazon;Refund returned item;34,99;EUR;7289,14
+27.11.2026;27.11.2026;Mystery Shop 4711;Card payment;-19,99;EUR;7269,15
+28.11.2026;28.11.2026;Bank;Account fee;-4,90;EUR;7264,25
