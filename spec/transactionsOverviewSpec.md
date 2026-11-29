@@ -48,7 +48,7 @@ Example for September (previous month August):
 - The dropdown shows the currency the server used until the user chooses another. Choosing one loads the month on screen again with `GET /api/comparison?currency=XXX` (and the month, when one was asked for)
 - The choice stays when the user changes page and after a reload (it is kept in the browser). If the browser blocks storage, it lasts for the visit
 - A saved currency the server rejects (`invalid-currency`) is forgotten, and the page loads again with the server's own choice, without showing an error
-- The recent transactions are not converted, so they do not reload
+- The recent transactions are not converted, so they do not reload. They are requested with `convert=false` (the rows only, see `transactionsListSpec.md`), so a rate outage, a stored currency the rate service does not know, or an unreadable rate answer cannot make that card fail
 
 ## States
 

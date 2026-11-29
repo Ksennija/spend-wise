@@ -12,7 +12,7 @@ SpendWise needs transaction data to categorize spending and compare months. CSV 
 - Parse it using the single documented format below
 - Store the rows as transactions owned by the user
 - Skip rows that were already imported (de-duplication)
-- Show the result: how many rows were imported, skipped as duplicates and rejected, with the row number and reason for each rejected row
+- Show the result: how many rows were imported, skipped as duplicates and rejected, with the row number and reason for each rejected row. The page lists the first 20 rejected rows and, after them, how many more are not listed ("and 5 more rows"), so a file where every row was rejected does not fill the page. The summary always counts all of them
 
 ## Accepted CSV format (MVP)
 
