@@ -2,14 +2,6 @@
 
 // Layout and values follow frontend/design/transactions.html and the Overview.
 
-.message {
-  margin: 0 0 var(--space-4);
-  padding: var(--space-4);
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-}
-
 // The white card that holds the toolbar and the list.
 .card {
   @include m.card;
