@@ -1,3 +1,4 @@
+import { jest } from "@jest/globals";
 import request from "supertest";
 import { createApp } from "./app.js";
 import { prisma } from "./db/client.js";
@@ -23,6 +24,16 @@ async function loggedInAgent(email: string) {
   await agent.post("/api/login").send({ email, password: PASSWORD });
   const user = await prisma.user.findUnique({ where: { email } });
   return { agent, userId: user!.id };
+}
+
+// The rate service as the real one answers: 422 for a currency it does not know, an empty list
+// (no rate needed) for the question about the target currency alone.
+function mockRateServiceWithUnknown(unknown: string) {
+  return jest.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+    String(input).includes(unknown)
+      ? new Response(null, { status: 422 })
+      : new Response("[]", { status: 200 }),
+  );
 }
 
 describe("GET /api/comparison", () => {
@@ -85,6 +96,7 @@ describe("GET /api/comparison", () => {
       previous: { spendingCents: 2000, incomeCents: 30000, netCents: 28000 },
       change: { spendingCents: 2600, incomeCents: 300, netCents: -2300, spendingPercent: 130, incomePercent: 1 },
       ratesApproximate: false,
+      unconvertedCount: 0,
     });
   });
 
@@ -191,5 +203,40 @@ describe("GET /api/comparison", () => {
 
     expect(res.status).toBe(401);
     expect(res.body).toEqual(UNAUTHENTICATED);
+  });
+
+  it("answers 200 and counts the transactions of a currency the rate service does not know, instead of failing", async () => {
+    const UNKNOWN = "ZXD";
+    const { agent, userId } = await loggedInAgent(USER_EMAIL);
+    await prisma.transaction.createMany({
+      data: [tx("2026-08-10", -1000, HOME), tx("2026-08-11", -500, UNKNOWN)].map((t) => ({ ...t, userId })),
+    });
+    const fetchMock = mockRateServiceWithUnknown(UNKNOWN);
+
+    try {
+      const res = await agent.get(`/api/comparison?month=2026-08&currency=${HOME}`);
+
+      expect(res.status).toBe(200);
+      expect(res.body.unconvertedCount).toBe(1);
+      expect(res.body.current.spendingCents).toBe(1000);
+    } finally {
+      fetchMock.mockRestore();
+    }
+  });
+
+  it("still answers 400 invalid-currency when it is the requested currency that the rate service does not know", async () => {
+    const UNKNOWN = "ZXE";
+    const { agent, userId } = await loggedInAgent(USER_EMAIL);
+    await prisma.transaction.createMany({ data: [{ ...tx("2026-08-10", -1000, HOME), userId }] });
+    const fetchMock = mockRateServiceWithUnknown(UNKNOWN);
+
+    try {
+      const res = await agent.get(`/api/comparison?month=2026-08&currency=${UNKNOWN}`);
+
+      expect(res.status).toBe(400);
+      expect(res.body.code).toBe("invalid-currency");
+    } finally {
+      fetchMock.mockRestore();
+    }
   });
 });

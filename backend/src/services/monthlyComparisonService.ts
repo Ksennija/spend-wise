@@ -20,6 +20,7 @@ export type MonthlyComparison = {
   previous: Totals;
   change: Change;
   ratesApproximate: boolean; // true when a day used an older cached rate because the API had none
+  unconvertedCount: number; // transactions left out because the rate service does not know their currency
 };
 
 const DEFAULT_CURRENCY = 'EUR';
@@ -47,8 +48,11 @@ export async function getMonthlyComparison(
   );
   const currency = requestedCurrency?.toUpperCase() ?? mostCommonCurrency(rows) ?? DEFAULT_CURRENCY;
 
-  // A row in a currency the rate service does not know has no converted amount and is left out.
-  const converted = (await convertRowsToCurrency(rows, currency, fetchRates)).flatMap(
+  // A row in a currency the rate service does not know has no converted amount. It is left out of
+  // the totals and counted, so the page can say so.
+  const results = await convertRowsToCurrency(rows, currency, fetchRates);
+  const unconvertedCount = results.filter((result) => result.amountCents === null).length;
+  const converted = results.flatMap(
     ({ row, amountCents, approximate }) =>
       amountCents === null
         ? []
@@ -81,5 +85,6 @@ export async function getMonthlyComparison(
     previous: previousTotals,
     change: compareTotals(currentTotals, previousTotals),
     ratesApproximate: converted.some((c) => c.approximate),
+    unconvertedCount,
   };
 }

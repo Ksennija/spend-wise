@@ -17,6 +17,9 @@ export type MonthlyTransactions = {
   currency: string; // the currency of the converted amounts
   ratesAvailable: boolean; // false when the rate service could not answer: the list is still complete
   ratesApproximate: boolean; // true when a day used an older cached rate because the API had none
+  // Transactions whose own currency the rate service does not know. They stay in the list with a
+  // null converted amount. Zero when the rates were not available at all: that case has its own flag.
+  unconvertedCount: number;
   transactions: ConvertedTransaction[];
 };
 
@@ -45,6 +48,7 @@ export async function getMonthlyTransactions(
       currency,
       ratesAvailable: true,
       ratesApproximate: converted.some((c) => c.approximate),
+      unconvertedCount: converted.filter((c) => c.amountCents === null).length,
       transactions: converted.map(({ row, amountCents }) => ({ ...row, convertedAmountCents: amountCents })),
     };
   } catch (error) {
@@ -54,6 +58,7 @@ export async function getMonthlyTransactions(
       currency,
       ratesAvailable: false,
       ratesApproximate: false,
+      unconvertedCount: 0,
       transactions: categorized.map((row) => ({ ...row, convertedAmountCents: null })),
     };
   }
