@@ -57,7 +57,7 @@ describe("App", () => {
     jest.restoreAllMocks();
   });
 
-  it("shows the landing page at / and the Error page at an unknown URL when signed out", async () => {
+  it("shows the landing page at / and the error page at an unknown URL when signed out", async () => {
     mockApi({ "GET /api/me": [NOT_LOGGED_IN, NOT_LOGGED_IN] });
 
     const { unmount } = render(
@@ -79,8 +79,11 @@ describe("App", () => {
       </MemoryRouter>
     );
     expect(
-      await screen.findByRole("heading", { name: "Error page" })
+      await screen.findByRole("heading", { level: 1, name: "Page not found" })
     ).not.toBeNull();
+    expect(
+      screen.getByRole("link", { name: "Go to the home page" }).getAttribute("href")
+    ).toBe("/");
   });
 
   it("shows the landing page at / to a signed-in user, under the app navbar", async () => {
@@ -311,9 +314,9 @@ describe("App", () => {
   );
 
   it.each([
-    ["signed-in", LOGGED_IN_ME],
-    ["signed-out", NOT_LOGGED_IN],
-  ])("shows the Error page at /history to a %s user", async (_who, me) => {
+    ["signed-in", LOGGED_IN_ME, "Go to Overview", "/overview"],
+    ["signed-out", NOT_LOGGED_IN, "Go to the home page", "/"],
+  ])("shows the error page at /history to a %s user, with a way back", async (_who, me, buttonName, href) => {
     mockApi({ "GET /api/me": [me] });
 
     render(
@@ -322,7 +325,8 @@ describe("App", () => {
       </MemoryRouter>
     );
 
-    expect(await screen.findByRole("heading", { name: "Error page" })).not.toBeNull();
+    expect(await screen.findByRole("heading", { level: 1, name: "Page not found" })).not.toBeNull();
+    expect(screen.getByRole("link", { name: buttonName }).getAttribute("href")).toBe(href);
   });
 
   it("shows the category changes on /insights to a signed-in user", async () => {

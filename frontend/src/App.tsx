@@ -10,7 +10,7 @@ import NavBar from "./components/NavBar/NavBar";
 import InsightsPage from "./pages/InsightsPage";
 import LandingPage from "./pages/LandingPage";
 import OverviewPage from "./pages/OverviewPage";
-import PlaceholderPage from "./pages/PlaceholderPage";
+import ErrorPage from "./pages/ErrorPage";
 import TransactionsPage from "./pages/TransactionsPage";
 import { getCurrentUser, type CurrentUser } from "./api/session";
 import AuthenticatedLayout from "./components/AuthenticatedLayout/AuthenticatedLayout";
@@ -76,7 +76,7 @@ function App() {
           />
           <Route path="/transactions" element={signedIn(<TransactionsPage />)} />
           <Route path="/insights" element={signedIn(<InsightsPage />, true)} />
-          <Route path="*" element={<PlaceholderPage title="Error page" />} />
+          <Route path="*" element={<ErrorPage signedIn />} />
         </Routes>
       </CurrencyProvider>
     );
@@ -103,7 +103,7 @@ function App() {
         <Route path="/overview" element={<Navigate to="/signin" replace />} />
         <Route path="/transactions" element={<Navigate to="/signin" replace />} />
         <Route path="/insights" element={<Navigate to="/signin" replace />} />
-        <Route path="*" element={<PlaceholderPage title="Error page" />} />
+        <Route path="*" element={<ErrorPage signedIn={false} />} />
       </Routes>
     </>
   );
