@@ -103,6 +103,7 @@ describe("getComparison", () => {
           incomePercent: 3.2,
         },
         ratesApproximate: false,
+        unconvertedCount: 0,
       },
     });
   });
@@ -172,4 +173,23 @@ describe("getComparison", () => {
 
     expect(await getComparison()).toEqual({ ok: false, code: "server-error", message: "Something went wrong" });
   });
+
+  it("passes on how many transactions were left out because their currency cannot be converted", async () => {
+    mockFetchResponse(200, { ...BODY, unconvertedCount: 2 });
+
+    const result = await getComparison();
+
+    expect(result).toMatchObject({ ok: true, comparison: { unconvertedCount: 2 } });
+  });
+
+  it.each([[undefined], [null], [-1], [1.5], ["2"], [true]])(
+    "counts none when the server sends %p as the unconverted count",
+    async (value) => {
+      mockFetchResponse(200, { ...BODY, unconvertedCount: value });
+
+      const result = await getComparison();
+
+      expect(result).toMatchObject({ ok: true, comparison: { unconvertedCount: 0 } });
+    },
+  );
 });

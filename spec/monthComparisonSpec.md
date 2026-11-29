@@ -60,7 +60,7 @@ Success body:
 
 `ratesApproximate` is `true` when at least one day used an older stored rate because the rate API had none. The page then shows "Some amounts use an older exchange rate because current rates are unavailable." Otherwise it is `false`.
 
-`unconvertedCount` is how many transactions, in the two months of the comparison, were left out of the totals because the rate service does not support their own currency (see `currencyConversionSpec.md`, Converting a list of rows). It is `0` when everything could be converted. Such transactions no longer make the request fail. Only an unknown *requested* currency does (400).
+`unconvertedCount` is how many transactions, in the two months of the comparison, were left out of the totals because the rate service does not support their own currency (see `currencyConversionSpec.md`, Converting a list of rows). It is `0` when everything could be converted. Such transactions no longer make the request fail. Only an unknown *requested* currency does (400). The page then shows the note "1 transaction in a currency we can't convert is not included." (or "3 transactions in currencies we can't convert are not included.") above the table, next to the older-rate note when that applies.
 
 ## Calculation
 

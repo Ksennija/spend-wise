@@ -71,6 +71,7 @@ describe("getTransactions", () => {
       currency: undefined,
       ratesAvailable: false,
       ratesApproximate: false,
+      unconvertedCount: 0,
       transactions: [{ ...ITEM, convertedAmountCents: null }],
     });
   });
@@ -84,6 +85,7 @@ describe("getTransactions", () => {
       currency: undefined,
       ratesAvailable: false,
       ratesApproximate: false,
+      unconvertedCount: 0,
       transactions: [],
     });
   });
@@ -105,6 +107,7 @@ describe("getTransactions", () => {
       currency: "USD",
       ratesAvailable: true,
       ratesApproximate: true,
+      unconvertedCount: 0,
       transactions: [{ ...ITEM, convertedAmountCents: -530 }],
     });
   });
@@ -181,4 +184,31 @@ describe("getTransactions", () => {
 
     expect(await getTransactions()).toEqual(SERVER_ERROR);
   });
+
+  it("passes on how many transactions are listed without a converted amount because their currency cannot be converted", async () => {
+    mockFetchResponse(200, {
+      ...BODY,
+      currency: "EUR",
+      ratesAvailable: true,
+      ratesApproximate: false,
+      unconvertedCount: 1,
+      transactions: [{ ...ITEM, convertedAmountCents: null }],
+    });
+
+    const result = await getTransactions();
+
+    expect(result).toMatchObject({ ok: true, ratesAvailable: true, unconvertedCount: 1 });
+    expect(result.ok && result.transactions[0]?.convertedAmountCents).toBeNull();
+  });
+
+  it.each([[undefined], [null], [-1], [1.5], ["2"], [true]])(
+    "counts none when the server sends %p as the unconverted count",
+    async (value) => {
+      mockFetchResponse(200, { ...BODY, unconvertedCount: value });
+
+      const result = await getTransactions();
+
+      expect(result).toMatchObject({ ok: true, unconvertedCount: 0 });
+    },
+  );
 });

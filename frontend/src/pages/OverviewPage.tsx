@@ -183,6 +183,10 @@ export default function OverviewPage() {
 
       {shown?.ratesApproximate && <RatesNotice />}
 
+      {shown && (
+        <RatesNotice variant="unconverted" count={shown.unconvertedCount} />
+      )}
+
       {(view.status === "loading" || rejectedCurrency) && <Loading />}
 
       {view.status === "ready" && !noTransactions && (

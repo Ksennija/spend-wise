@@ -1,3 +1,5 @@
+import { toUnconvertedCount } from './unconvertedCount';
+
 export type Totals = { spendingCents: number; incomeCents: number; netCents: number };
 
 // The percent is how much the value moved vs the previous month, rounded to one decimal by the
@@ -15,6 +17,7 @@ export type Comparison = {
   previous: Totals;
   change: Change; // current minus previous
   ratesApproximate: boolean; // some amounts use an older exchange rate
+  unconvertedCount: number; // transactions left out because their currency cannot be converted
 };
 
 export type ComparisonResult =
@@ -89,6 +92,7 @@ export async function getComparison(month?: string, currency?: string): Promise<
           previous,
           change,
           ratesApproximate: body.ratesApproximate === true,
+          unconvertedCount: toUnconvertedCount(body.unconvertedCount),
         },
       };
     }

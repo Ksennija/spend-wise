@@ -1,3 +1,5 @@
+import { toUnconvertedCount } from './unconvertedCount';
+
 export type CategoryChange = {
   category: string;
   direction: 'up' | 'down';
@@ -10,6 +12,7 @@ export type CategoryChanges = {
   hasTransactions: boolean;
   changes: CategoryChange[]; // already ranked by size, largest first
   ratesApproximate: boolean; // some amounts use an older exchange rate
+  unconvertedCount: number; // transactions left out because their currency cannot be converted
 };
 
 export type CategoryChangesResult =
@@ -59,6 +62,7 @@ export async function getCategoryChanges(currency?: string): Promise<CategoryCha
           hasTransactions: body.hasTransactions,
           changes,
           ratesApproximate: body.ratesApproximate === true,
+          unconvertedCount: toUnconvertedCount(body.unconvertedCount),
         },
       };
     }

@@ -1,3 +1,5 @@
+import { toUnconvertedCount } from './unconvertedCount';
+
 export type Transaction = {
   id: string;
   date: string; // YYYY-MM-DD
@@ -17,6 +19,8 @@ export type TransactionsResult =
       currency: string | undefined; // the currency of the converted amounts
       ratesAvailable: boolean; // false: the list is complete but has no converted amounts
       ratesApproximate: boolean; // true: some amounts use an older exchange rate
+      // Transactions in a currency the rate service does not know: listed, but not converted.
+      unconvertedCount: number;
       transactions: Transaction[];
     }
   | { ok: false; code: string; message: string };
@@ -74,6 +78,7 @@ export async function getTransactions(month?: string, currency?: string): Promis
         currency: typeof body.currency === 'string' ? body.currency : undefined,
         ratesAvailable: body.ratesAvailable === true,
         ratesApproximate: body.ratesApproximate === true,
+        unconvertedCount: toUnconvertedCount(body.unconvertedCount),
         transactions,
       };
     }

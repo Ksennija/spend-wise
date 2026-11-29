@@ -78,6 +78,10 @@ export default function InsightsPage() {
 
       {view.status === "ready" && view.data.ratesApproximate && <RatesNotice />}
 
+      {view.status === "ready" && (
+        <RatesNotice variant="unconverted" count={view.data.unconvertedCount} />
+      )}
+
       {view.status === "ready" && !view.data.hasTransactions && (
         <Message>No transactions yet this month.</Message>
       )}
