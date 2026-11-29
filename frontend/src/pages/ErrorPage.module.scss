@@ -1,0 +1,50 @@
+@use "../styles/breakpoints" as bp;
+@use "../styles/mixins" as m;
+
+// Layout and values follow frontend/design/error.html.
+
+.page {
+  max-width: 520px;
+  margin: 72px auto 0;
+  padding: 0 var(--space-4);
+  text-align: center;
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    margin-top: 40px;
+  }
+}
+
+.label {
+  display: inline-block;
+  padding: 5px var(--space-3);
+  background: var(--soft);
+  border-radius: var(--radius-pill);
+  color: var(--green);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+}
+
+.title {
+  margin: 14px 0 var(--space-2);
+  font-size: var(--text-3xl);
+  letter-spacing: -0.7px;
+}
+
+.text {
+  margin: 0 0 var(--space-6);
+  color: var(--muted-strong);
+}
+
+.button {
+  display: inline-block;
+  padding: 11px 18px;
+  background: var(--green);
+  border-radius: var(--radius-sm);
+  color: var(--surface);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+
+  &:hover {
+    background: var(--green-hover);
+  }
+}
