@@ -8,8 +8,7 @@ import {
   type Totals,
 } from '../domain/comparison/compareMonths.js';
 import { categorize } from '../domain/categorization/categorize.js';
-import { convertAmountCents } from '../domain/currency/convertAmount.js';
-import { getRatesWithFallback } from './currencyConversionService.js';
+import { convertRowsToCurrency } from './convertRows.js';
 import { resolveMonth } from './resolveMonth.js';
 import type { FetchRates } from './frankfurterClient.js';
 
@@ -31,9 +30,8 @@ export function mostCommonCurrency(rows: TransactionAmount[]): string | undefine
   return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0];
 }
 
-// Every transaction is converted with the rate of its own day, so the totals of a month do not
-// shift when rates move later. Each foreign currency needs at most one API request, and none
-// once its rates are cached.
+// Every transaction is converted with the rate of its own day (see convertRowsToCurrency), so the
+// totals of a month do not shift when rates move later.
 export async function getMonthlyComparison(
   userId: string,
   requestedMonth: string | undefined,
@@ -49,30 +47,15 @@ export async function getMonthlyComparison(
   );
   const currency = requestedCurrency?.toUpperCase() ?? mostCommonCurrency(rows) ?? DEFAULT_CURRENCY;
 
-  const rowsByCurrency = new Map<string, TransactionAmount[]>();
-  for (const row of rows) {
-    rowsByCurrency.set(row.currency, [...(rowsByCurrency.get(row.currency) ?? []), row]);
-  }
-
-  const converted = (
-    await Promise.all(
-      [...rowsByCurrency.entries()].map(async ([from, group]) => {
-        const { rates, approximateDays } = await getRatesWithFallback(
-          from,
-          currency,
-          group.map((r) => r.date),
-          fetchRates,
-        );
-        return group.map((r) => ({
-          month: r.date.slice(0, 7),
-          amountCents: convertAmountCents(r.amountCents, rates.get(r.date)!),
-          approximate: approximateDays.has(r.date),
-          // Money in that is not income (a refund) gives spending back instead of adding income.
-          isRefund: r.amountCents > 0 && categorize(r) !== 'income',
-        }));
-      }),
-    )
-  ).flat();
+  const converted = (await convertRowsToCurrency(rows, currency, fetchRates)).map(
+    ({ row, amountCents, approximate }) => ({
+      month: row.date.slice(0, 7),
+      amountCents,
+      approximate,
+      // Money in that is not income (a refund) gives spending back instead of adding income.
+      isRefund: row.amountCents > 0 && categorize(row) !== 'income',
+    }),
+  );
 
   const totalsOf = (m: string) => {
     const inMonth = converted.filter((c) => c.month === m);
