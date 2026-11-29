@@ -90,7 +90,10 @@ export default function LandingPage() {
                 <Link to="/signup" className={cx(styles.btn, styles.primary)}>
                   Create free account<span aria-hidden="true">&nbsp; →</span>
                 </Link>
-                <a href="#features" className={cx(styles.btn, styles.secondary)}>
+                <a
+                  href="#features"
+                  className={cx(styles.btn, styles.secondary)}
+                >
                   Explore features
                 </a>
               </div>

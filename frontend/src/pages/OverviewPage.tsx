@@ -66,7 +66,9 @@ function describeSpendingChange(comparison: Comparison): string | null {
   if (percent === null) return null;
   if (percent === 0) return "Your spending is the same as last month.";
   const direction = percent > 0 ? "higher" : "lower";
-  return `Your spending is ${Math.abs(percent).toFixed(1)}% ${direction} than last month.`;
+  return `Your spending is ${Math.abs(percent).toFixed(
+    1
+  )}% ${direction} than last month.`;
 }
 
 // Green for good news, red for bad news. Nothing when the value did not move or there is no
@@ -246,10 +248,7 @@ export default function OverviewPage() {
             }
           >
             <p className={styles.value}>
-              {formatMoney(
-                view.data.current.spendingCents,
-                view.data.currency
-              )}
+              {formatMoney(view.data.current.spendingCents, view.data.currency)}
             </p>
             <p
               className={cx(

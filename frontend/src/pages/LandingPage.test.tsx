@@ -7,7 +7,7 @@ function renderPage() {
   return render(
     <MemoryRouter initialEntries={["/"]}>
       <LandingPage />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
 }
 
@@ -22,7 +22,7 @@ describe("LandingPage", () => {
     const h1s = screen.getAllByRole("heading", { level: 1 });
     expect(h1s).toHaveLength(1);
     expect(h1s[0].textContent).toBe(
-      "Understand your money. Make smarter decisions.",
+      "Understand your money. Make smarter decisions."
     );
   });
 
@@ -41,7 +41,7 @@ describe("LandingPage", () => {
 
     const main = screen.getByRole("main");
     const ids = Array.from(main.querySelectorAll("section")).map(
-      (section) => section.id,
+      (section) => section.id
     );
     expect(ids).toEqual(["", "features", "how", "about", ""]);
   });
@@ -52,15 +52,16 @@ describe("LandingPage", () => {
     expect(
       screen.getByRole("region", {
         name: "A better relationship with your money",
-      }).id,
+      }).id
     ).toBe("features");
     expect(
-      screen.getByRole("region", { name: "Your finances, in three simple steps" })
-        .id,
+      screen.getByRole("region", {
+        name: "Your finances, in three simple steps",
+      }).id
     ).toBe("how");
     expect(
       screen.getByRole("region", { name: "Your finances should stay yours." })
-        .id,
+        .id
     ).toBe("about");
   });
 
@@ -70,7 +71,7 @@ describe("LandingPage", () => {
     const features = within(
       screen.getByRole("region", {
         name: "A better relationship with your money",
-      }),
+      })
     ).getAllByRole("heading", { level: 3 });
     expect(features.map((heading) => heading.textContent)).toEqual([
       "Track your spending",
@@ -80,7 +81,9 @@ describe("LandingPage", () => {
     ]);
 
     const steps = within(
-      screen.getByRole("region", { name: "Your finances, in three simple steps" }),
+      screen.getByRole("region", {
+        name: "Your finances, in three simple steps",
+      })
     ).getAllByRole("heading", { level: 3 });
     expect(steps.map((heading) => heading.textContent)).toEqual([
       "Create your account",
@@ -95,12 +98,12 @@ describe("LandingPage", () => {
     expect(
       screen
         .getByRole("link", { name: "Create free account" })
-        .getAttribute("href"),
+        .getAttribute("href")
     ).toBe("/signup");
     expect(
       screen
         .getByRole("link", { name: "Get started for free" })
-        .getAttribute("href"),
+        .getAttribute("href")
     ).toBe("/signup");
   });
 
@@ -110,7 +113,7 @@ describe("LandingPage", () => {
     expect(
       screen
         .getByRole("link", { name: "Explore features" })
-        .getAttribute("href"),
+        .getAttribute("href")
     ).toBe("#features");
   });
 
@@ -122,14 +125,16 @@ describe("LandingPage", () => {
     expect(
       within(nav)
         .getAllByRole("link")
-        .map((link) => [link.textContent, link.getAttribute("href")]),
+        .map((link) => [link.textContent, link.getAttribute("href")])
     ).toEqual([
       ["About", "#about"],
       ["Features", "#features"],
     ]);
-    expect(within(footer).getByRole("link", { name: "SpendWise" })).not.toBeNull();
     expect(
-      within(footer).getByText("© 2026 SpendWise. Demo project."),
+      within(footer).getByRole("link", { name: "SpendWise" })
+    ).not.toBeNull();
+    expect(
+      within(footer).getByText("© 2026 SpendWise. Demo project.")
     ).not.toBeNull();
     for (const name of [/privacy/i, /terms/i, /contact/i]) {
       expect(screen.queryByRole("link", { name })).toBeNull();
@@ -145,7 +150,9 @@ describe("LandingPage", () => {
     expect(within(preview).queryAllByRole("link")).toHaveLength(0);
     expect(preview.textContent).toContain("Demo data");
     expect(preview.textContent).toContain("€2,450.00");
-    expect(preview.textContent).toContain("Illustrative dashboard preview · Sample figures");
+    expect(preview.textContent).toContain(
+      "Illustrative dashboard preview · Sample figures"
+    );
   });
 
   it("makes no network request", () => {

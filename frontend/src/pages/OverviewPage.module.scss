@@ -18,6 +18,20 @@
   }
 }
 
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--space-4);
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  @include m.breakpoint-down(bp.$bp-sm) {
+    grid-template-columns: 1fr;
+  }
+}
+
 .wide {
   margin-top: 18px;
 }

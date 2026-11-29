@@ -181,11 +181,15 @@ export default function TransactionsPage() {
   // is left out of the cards and counted in a note, and the others still add up.
   const currency = view.status === "ready" ? view.data.currency : undefined;
   const ratesUnavailable =
-    view.status === "ready" && monthHasTransactions && !view.data.ratesAvailable;
+    view.status === "ready" &&
+    monthHasTransactions &&
+    !view.data.ratesAvailable;
   const nothingConverts =
     view.status === "ready" &&
     monthHasTransactions &&
-    view.data.transactions.every((t) => typeof t.convertedAmountCents !== "number");
+    view.data.transactions.every(
+      (t) => typeof t.convertedAmountCents !== "number"
+    );
   const totals =
     view.status === "ready" &&
     monthHasTransactions &&
@@ -193,7 +197,8 @@ export default function TransactionsPage() {
     !nothingConverts
       ? totalTransactions(visible)
       : null;
-  const ratesApproximate = view.status === "ready" && view.data.ratesApproximate;
+  const ratesApproximate =
+    view.status === "ready" && view.data.ratesApproximate;
 
   // The currency the server used is shown in the dropdown. A saved currency the server does not
   // know is forgotten and the page waits (rejectedCurrency) instead of showing an error. Choosing
@@ -229,7 +234,9 @@ export default function TransactionsPage() {
         <ErrorMessage message={view.message} onRetry={() => load(requested)} />
       )}
 
-      {((view.status === "loading" && !shown) || rejectedCurrency) && <Loading />}
+      {((view.status === "loading" && !shown) || rejectedCurrency) && (
+        <Loading />
+      )}
 
       {ratesUnavailable && <RatesNotice variant="unavailable" />}
 
@@ -257,7 +264,11 @@ export default function TransactionsPage() {
               label="Net"
               value={formatSignedMoney(totals.netCents, currency)}
               valueTone={
-                totals.netCents > 0 ? "good" : totals.netCents < 0 ? "bad" : undefined
+                totals.netCents > 0
+                  ? "good"
+                  : totals.netCents < 0
+                  ? "bad"
+                  : undefined
               }
               change="Money in minus money out"
             />
@@ -276,7 +287,6 @@ export default function TransactionsPage() {
             ) : undefined
           }
         >
-
           <div className={styles.tools}>
             <SearchBox
               value={searchText}

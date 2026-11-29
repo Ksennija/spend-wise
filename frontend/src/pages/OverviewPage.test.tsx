@@ -16,11 +16,19 @@ function mockApi(routes: Record<string, { status: number; body: unknown }[]>) {
     if (!response && url.startsWith("/api/transactions?month=")) {
       response = {
         status: 200,
-        body: { code: "transactions", month: url.split("=")[1], transactions: [] },
+        body: {
+          code: "transactions",
+          month: url.split("=")[1],
+          transactions: [],
+        },
       };
     }
     if (!response) throw new Error(`Unexpected request: ${url}`);
-    return { ok: response.status < 400, status: response.status, json: async () => response.body };
+    return {
+      ok: response.status < 400,
+      status: response.status,
+      json: async () => response.body,
+    };
   });
   globalThis.fetch = fetchMock as unknown as typeof fetch;
   return fetchMock;
@@ -35,8 +43,12 @@ function renderPage() {
 }
 
 // The comparison requests only: the page also asks for the recent transactions.
-function comparisonCalls(fetchMock: { mock: { calls: unknown[][] } }): string[] {
-  return fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith("/api/comparison"));
+function comparisonCalls(fetchMock: {
+  mock: { calls: unknown[][] };
+}): string[] {
+  return fetchMock.mock.calls
+    .map(([url]) => String(url))
+    .filter((url) => url.startsWith("/api/comparison"));
 }
 
 function totals(incomeCents: number, spendingCents: number): Totals {
@@ -72,12 +84,25 @@ function comparison(
 }
 
 // The example from the ticket: September income 3,200, spent 2,960, saved 240, and 270 less saved than August.
-const SEPTEMBER = comparison("2026-09", "2026-08", totals(320000, 296000), totals(310000, 259000));
-const AUGUST = comparison("2026-08", "2026-07", totals(310000, 259000), totals(300000, 250000));
+const SEPTEMBER = comparison(
+  "2026-09",
+  "2026-08",
+  totals(320000, 296000),
+  totals(310000, 259000)
+);
+const AUGUST = comparison(
+  "2026-08",
+  "2026-07",
+  totals(310000, 259000),
+  totals(300000, 250000)
+);
 const EMPTY = comparison("2026-10", "2026-09", totals(0, 0), totals(0, 0));
 const RATES_UNAVAILABLE = {
   status: 502,
-  body: { code: "rates-unavailable", message: "Exchange rates are currently unavailable" },
+  body: {
+    code: "rates-unavailable",
+    message: "Exchange rates are currently unavailable",
+  },
 };
 
 // The three cards and the spending card are articles named by their label.
@@ -100,7 +125,9 @@ describe("OverviewPage", () => {
     renderPage();
 
     expect(screen.getByRole("status").textContent).toMatch(/loading/i);
-    expect(await screen.findByRole("heading", { name: "September 2026" })).not.toBeNull();
+    expect(
+      await screen.findByRole("heading", { name: "September 2026" })
+    ).not.toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
     expect(card(INCOME).textContent).toContain("€3,200.00");
     expect(card(SPENT).textContent).toContain("€2,960.00");
@@ -109,7 +136,11 @@ describe("OverviewPage", () => {
   });
 
   it("shows a notice above the cards when some amounts use an older exchange rate (Criterion 8)", async () => {
-    mockApi({ "/api/comparison": [{ status: 200, body: { ...SEPTEMBER.body, ratesApproximate: true } }] });
+    mockApi({
+      "/api/comparison": [
+        { status: 200, body: { ...SEPTEMBER.body, ratesApproximate: true } },
+      ],
+    });
 
     renderPage();
 
@@ -120,7 +151,11 @@ describe("OverviewPage", () => {
   });
 
   it("tells the user how many transactions are left out because their currency cannot be converted, and still shows the cards", async () => {
-    mockApi({ "/api/comparison": [{ status: 200, body: { ...SEPTEMBER.body, unconvertedCount: 1 } }] });
+    mockApi({
+      "/api/comparison": [
+        { status: 200, body: { ...SEPTEMBER.body, unconvertedCount: 1 } },
+      ],
+    });
 
     renderPage();
 
@@ -131,7 +166,11 @@ describe("OverviewPage", () => {
   });
 
   it("uses the plural for more than one such transaction", async () => {
-    mockApi({ "/api/comparison": [{ status: 200, body: { ...SEPTEMBER.body, unconvertedCount: 3 } }] });
+    mockApi({
+      "/api/comparison": [
+        { status: 200, body: { ...SEPTEMBER.body, unconvertedCount: 3 } },
+      ],
+    });
 
     renderPage();
 
@@ -151,16 +190,27 @@ describe("OverviewPage", () => {
 
   it("shows both notes when some amounts use an older rate and some transactions are left out", async () => {
     mockApi({
-      "/api/comparison": [{ status: 200, body: { ...SEPTEMBER.body, ratesApproximate: true, unconvertedCount: 2 } }],
+      "/api/comparison": [
+        {
+          status: 200,
+          body: {
+            ...SEPTEMBER.body,
+            ratesApproximate: true,
+            unconvertedCount: 2,
+          },
+        },
+      ],
     });
 
     renderPage();
     await screen.findByRole("article", { name: INCOME });
 
-    expect(screen.getAllByRole("note").map((note) => note.textContent)).toEqual([
-      "Some amounts use an older exchange rate because current rates are unavailable.",
-      "2 transactions in currencies we can't convert are not included.",
-    ]);
+    expect(screen.getAllByRole("note").map((note) => note.textContent)).toEqual(
+      [
+        "Some amounts use an older exchange rate because current rates are unavailable.",
+        "2 transactions in currencies we can't convert are not included.",
+      ]
+    );
   });
 
   it("shows the change of every value vs the previous month with direction, amount and month name", async () => {
@@ -176,7 +226,14 @@ describe("OverviewPage", () => {
 
   it("shows 'no change' when a value did not change", async () => {
     mockApi({
-      "/api/comparison": [comparison("2026-09", "2026-08", totals(320000, 296000), totals(320000, 250000))],
+      "/api/comparison": [
+        comparison(
+          "2026-09",
+          "2026-08",
+          totals(320000, 296000),
+          totals(320000, 250000)
+        ),
+      ],
     });
 
     renderPage();
@@ -187,7 +244,14 @@ describe("OverviewPage", () => {
 
   it("shows a negative saved amount with a minus sign", async () => {
     mockApi({
-      "/api/comparison": [comparison("2026-09", "2026-08", totals(100000, 112000), totals(100000, 90000))],
+      "/api/comparison": [
+        comparison(
+          "2026-09",
+          "2026-08",
+          totals(100000, 112000),
+          totals(100000, 90000)
+        ),
+      ],
     });
 
     renderPage();
@@ -198,18 +262,30 @@ describe("OverviewPage", () => {
 
   it("formats amounts in the currency reported by the server", async () => {
     mockApi({
-      "/api/comparison": [comparison("2026-09", "2026-08", totals(1000, 400), totals(0, 0), "USD")],
+      "/api/comparison": [
+        comparison(
+          "2026-09",
+          "2026-08",
+          totals(1000, 400),
+          totals(0, 0),
+          "USD"
+        ),
+      ],
     });
 
     renderPage();
 
-    expect(await screen.findByRole("heading", { name: "September 2026" })).not.toBeNull();
+    expect(
+      await screen.findByRole("heading", { name: "September 2026" })
+    ).not.toBeNull();
     expect(card(INCOME).textContent).toContain("$10.00");
   });
 
   it("says there are no transactions in the previous month instead of showing a change", async () => {
     mockApi({
-      "/api/comparison": [comparison("2026-09", "2026-08", totals(320000, 296000), totals(0, 0))],
+      "/api/comparison": [
+        comparison("2026-09", "2026-08", totals(320000, 296000), totals(0, 0)),
+      ],
     });
 
     renderPage();
@@ -232,9 +308,21 @@ describe("OverviewPage", () => {
   });
 
   describe("spending card", () => {
-    async function showSpending(percent: number | null, previous = totals(310000, 259000)) {
+    async function showSpending(
+      percent: number | null,
+      previous = totals(310000, 259000)
+    ) {
       mockApi({
-        "/api/comparison": [comparison("2026-09", "2026-08", totals(320000, 296000), previous, "EUR", percent)],
+        "/api/comparison": [
+          comparison(
+            "2026-09",
+            "2026-08",
+            totals(320000, 296000),
+            previous,
+            "EUR",
+            percent
+          ),
+        ],
       });
       renderPage();
       await screen.findByRole("article", { name: INCOME });
@@ -246,7 +334,9 @@ describe("OverviewPage", () => {
 
       expect(spending.textContent).toContain("€2,960.00");
       expect(spending.textContent).toContain("vs. August");
-      expect(spending.textContent).toContain("↑ 14.3% compared with last month");
+      expect(spending.textContent).toContain(
+        "↑ 14.3% compared with last month"
+      );
     });
 
     it("shows a fall as a down arrow", async () => {
@@ -258,7 +348,9 @@ describe("OverviewPage", () => {
     it("says there is no change when the percent is 0", async () => {
       const spending = await showSpending(0);
 
-      expect(spending.textContent).toContain("no change compared with last month");
+      expect(spending.textContent).toContain(
+        "no change compared with last month"
+      );
     });
 
     it("says there was no spending when the previous month only had income", async () => {
@@ -279,7 +371,14 @@ describe("OverviewPage", () => {
     async function showHighlight(percent: number | null) {
       mockApi({
         "/api/comparison": [
-          comparison("2026-09", "2026-08", totals(320000, 296000), totals(310000, 259000), "EUR", percent),
+          comparison(
+            "2026-09",
+            "2026-08",
+            totals(320000, 296000),
+            totals(310000, 259000),
+            "EUR",
+            percent
+          ),
         ],
       });
       renderPage();
@@ -289,25 +388,33 @@ describe("OverviewPage", () => {
     it("says how much higher the spending is and links to the insights", async () => {
       await showHighlight(14.3);
 
-      const highlight = screen.getByText(/spending highlight/i).closest("p") as HTMLElement;
-      expect(highlight.textContent).toContain("Your spending is 14.3% higher than last month.");
-      expect(within(highlight).getByRole("link", { name: "Explore insights" }).getAttribute("href")).toBe("/insights");
+      const highlight = screen
+        .getByText(/spending highlight/i)
+        .closest("p") as HTMLElement;
+      expect(highlight.textContent).toContain(
+        "Your spending is 14.3% higher than last month."
+      );
+      expect(
+        within(highlight)
+          .getByRole("link", { name: "Explore insights" })
+          .getAttribute("href")
+      ).toBe("/insights");
     });
 
     it("says how much lower the spending is", async () => {
       await showHighlight(-5);
 
-      expect(screen.getByText(/spending highlight/i).closest("p")?.textContent).toContain(
-        "Your spending is 5.0% lower than last month."
-      );
+      expect(
+        screen.getByText(/spending highlight/i).closest("p")?.textContent
+      ).toContain("Your spending is 5.0% lower than last month.");
     });
 
     it("says the spending is the same when the percent is 0", async () => {
       await showHighlight(0);
 
-      expect(screen.getByText(/spending highlight/i).closest("p")?.textContent).toContain(
-        "Your spending is the same as last month."
-      );
+      expect(
+        screen.getByText(/spending highlight/i).closest("p")?.textContent
+      ).toContain("Your spending is the same as last month.");
     });
 
     it("is hidden when there is no percent to show", async () => {
@@ -318,8 +425,22 @@ describe("OverviewPage", () => {
   });
 
   describe("recent transactions", () => {
-    function transaction(id: string, date: string, counterparty: string, amountCents: number, category: string) {
-      return { id, date, counterparty, details: "", amountCents, currency: "EUR", category };
+    function transaction(
+      id: string,
+      date: string,
+      counterparty: string,
+      amountCents: number,
+      category: string
+    ) {
+      return {
+        id,
+        date,
+        counterparty,
+        details: "",
+        amountCents,
+        currency: "EUR",
+        category,
+      };
     }
     const SEPTEMBER_TRANSACTIONS = {
       status: 200,
@@ -336,7 +457,12 @@ describe("OverviewPage", () => {
     };
 
     it("shows the three newest transactions with category, date and signed amount", async () => {
-      mockApi({ "/api/comparison": [SEPTEMBER], "/api/transactions?month=2026-09&convert=false": [SEPTEMBER_TRANSACTIONS] });
+      mockApi({
+        "/api/comparison": [SEPTEMBER],
+        "/api/transactions?month=2026-09&convert=false": [
+          SEPTEMBER_TRANSACTIONS,
+        ],
+      });
 
       renderPage();
       await screen.findByText("REWE");
@@ -356,20 +482,31 @@ describe("OverviewPage", () => {
       renderPage();
       await screen.findByRole("article", { name: INCOME });
 
-      expect(screen.getByRole("link", { name: "See all" }).getAttribute("href")).toBe("/transactions");
+      expect(
+        screen.getByRole("link", { name: "See all" }).getAttribute("href")
+      ).toBe("/transactions");
     });
 
     it("asks for the shown month, and for the new month after going back", async () => {
-      const fetchMock = mockApi({ "/api/comparison": [SEPTEMBER], "/api/comparison?month=2026-08": [AUGUST] });
+      const fetchMock = mockApi({
+        "/api/comparison": [SEPTEMBER],
+        "/api/comparison?month=2026-08": [AUGUST],
+      });
 
       renderPage();
       await screen.findByRole("article", { name: INCOME });
-      expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-09&convert=false");
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/transactions?month=2026-09&convert=false"
+      );
 
-      await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /previous month/i })
+      );
       await screen.findByRole("heading", { name: "August 2026" });
 
-      expect(fetchMock).toHaveBeenCalledWith("/api/transactions?month=2026-08&convert=false");
+      expect(fetchMock).toHaveBeenCalledWith(
+        "/api/transactions?month=2026-08&convert=false"
+      );
     });
 
     it("says so when the month has no transactions", async () => {
@@ -377,34 +514,52 @@ describe("OverviewPage", () => {
 
       renderPage();
 
-      expect(await screen.findByText("No transactions in this month")).not.toBeNull();
+      expect(
+        await screen.findByText("No transactions in this month")
+      ).not.toBeNull();
     });
 
     it("shows an alert in the card, and keeps the cards, when the transactions cannot be loaded", async () => {
       mockApi({
         "/api/comparison": [SEPTEMBER],
-        "/api/transactions?month=2026-09&convert=false": [{ status: 500, body: { code: "server-error", message: "Something went wrong" } }],
+        "/api/transactions?month=2026-09&convert=false": [
+          {
+            status: 500,
+            body: { code: "server-error", message: "Something went wrong" },
+          },
+        ],
       });
 
       renderPage();
 
-      expect((await screen.findByRole("alert")).textContent).toBe("Recent transactions could not be loaded.");
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Recent transactions could not be loaded."
+      );
       expect(card(INCOME)).not.toBeNull();
     });
   });
 
   describe("import dialog", () => {
-    const CSV = new File(["Booking date;Amount"], "export.csv", { type: "text/csv" });
-    const IMPORTED = { status: 200, body: { code: "imported", imported: 1, duplicates: 0, rejected: [] } };
+    const CSV = new File(["Booking date;Amount"], "export.csv", {
+      type: "text/csv",
+    });
+    const IMPORTED = {
+      status: 200,
+      body: { code: "imported", imported: 1, duplicates: 0, rejected: [] },
+    };
 
-    function transactionCalls(fetchMock: { mock: { calls: unknown[][] } }): string[] {
+    function transactionCalls(fetchMock: {
+      mock: { calls: unknown[][] };
+    }): string[] {
       return fetchMock.mock.calls
         .map(([url]) => String(url))
         .filter((url) => url.startsWith("/api/transactions?month="));
     }
 
     async function openDialog() {
-      await userEvent.click(screen.getByRole("button", { name: "Import transactions" }));
+      await userEvent.click(
+        screen.getByRole("button", { name: "Import transactions" })
+      );
     }
 
     async function importFile() {
@@ -420,7 +575,9 @@ describe("OverviewPage", () => {
       expect(screen.queryByRole("dialog")).toBeNull();
       await openDialog();
 
-      const dialog = screen.getByRole("dialog", { name: "Import transactions" });
+      const dialog = screen.getByRole("dialog", {
+        name: "Import transactions",
+      });
       expect(within(dialog).getByLabelText(/csv file/i)).not.toBeNull();
     });
 
@@ -433,7 +590,9 @@ describe("OverviewPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Close" }));
 
       expect(screen.queryByRole("dialog")).toBeNull();
-      expect(document.activeElement).toBe(screen.getByRole("button", { name: "Import transactions" }));
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "Import transactions" })
+      );
     });
 
     it("loads the totals and the recent transactions again after a successful import", async () => {
@@ -447,7 +606,9 @@ describe("OverviewPage", () => {
       await openDialog();
       await importFile();
 
-      expect(await within(screen.getByRole("dialog")).findByRole("status")).not.toBeNull();
+      expect(
+        await within(screen.getByRole("dialog")).findByRole("status")
+      ).not.toBeNull();
       await screen.findByRole("article", { name: INCOME });
       expect(comparisonCalls(fetchMock)).toHaveLength(2);
       expect(transactionCalls(fetchMock)).toHaveLength(2);
@@ -456,7 +617,12 @@ describe("OverviewPage", () => {
     it("does not load anything again when the import fails", async () => {
       const fetchMock = mockApi({
         "/api/comparison": [SEPTEMBER],
-        "/api/transactions/import": [{ status: 400, body: { code: "invalid-file", message: "Upload a CSV file" } }],
+        "/api/transactions/import": [
+          {
+            status: 400,
+            body: { code: "invalid-file", message: "Upload a CSV file" },
+          },
+        ],
       });
 
       renderPage();
@@ -464,7 +630,9 @@ describe("OverviewPage", () => {
       await openDialog();
       await importFile();
 
-      expect(await within(screen.getByRole("dialog")).findByRole("alert")).not.toBeNull();
+      expect(
+        await within(screen.getByRole("dialog")).findByRole("alert")
+      ).not.toBeNull();
       expect(comparisonCalls(fetchMock)).toHaveLength(1);
       expect(transactionCalls(fetchMock)).toHaveLength(1);
     });
@@ -476,11 +644,15 @@ describe("OverviewPage", () => {
       });
 
       renderPage();
-      expect((await screen.findByText(/no transactions yet/i)).textContent).toMatch(/import transactions/i);
+      expect(
+        (await screen.findByText(/no transactions yet/i)).textContent
+      ).toMatch(/import transactions/i);
       await openDialog();
       await importFile();
 
-      expect(await screen.findByRole("article", { name: INCOME })).not.toBeNull();
+      expect(
+        await screen.findByRole("article", { name: INCOME })
+      ).not.toBeNull();
       expect(screen.queryByText(/no transactions yet/i)).toBeNull();
     });
   });
@@ -512,8 +684,16 @@ describe("OverviewPage", () => {
     }
 
     const urls = (fetchMock: { mock: { calls: unknown[][] } }, start: string) =>
-      fetchMock.mock.calls.map(([url]) => String(url)).filter((url) => url.startsWith(start));
-    const USD_SEPTEMBER = comparison("2026-09", "2026-08", totals(320000, 296000), totals(310000, 259000), "USD");
+      fetchMock.mock.calls
+        .map(([url]) => String(url))
+        .filter((url) => url.startsWith(start));
+    const USD_SEPTEMBER = comparison(
+      "2026-09",
+      "2026-08",
+      totals(320000, 296000),
+      totals(310000, 259000),
+      "USD"
+    );
 
     beforeEach(() => {
       localStorage.clear();
@@ -526,24 +706,36 @@ describe("OverviewPage", () => {
       await screen.findByRole("article", { name: INCOME });
 
       expect(fetchMock).toHaveBeenCalledWith("/api/comparison");
-      await waitFor(() => expect(screen.getByTestId("current").textContent).toBe("EUR"));
+      await waitFor(() =>
+        expect(screen.getByTestId("current").textContent).toBe("EUR")
+      );
       expect(screen.getByTestId("selected").textContent).toBe("none");
     });
 
     it("asks for the saved currency from the start, and shows the amounts in it", async () => {
       localStorage.setItem("spendwise.currency", "USD");
-      const fetchMock = mockApi({ "/api/comparison?currency=USD": [USD_SEPTEMBER] });
+      const fetchMock = mockApi({
+        "/api/comparison?currency=USD": [USD_SEPTEMBER],
+      });
 
       renderWithCurrency();
       await screen.findByRole("article", { name: INCOME });
 
       expect(fetchMock).toHaveBeenCalledWith("/api/comparison?currency=USD");
       expect(card(INCOME).textContent).toContain("$3,200.00");
-      await waitFor(() => expect(screen.getByTestId("current").textContent).toBe("USD"));
+      await waitFor(() =>
+        expect(screen.getByTestId("current").textContent).toBe("USD")
+      );
     });
 
     it("loads the month on screen again, in the new currency, when the user chooses one", async () => {
-      const GBP_SEPTEMBER = comparison("2026-09", "2026-08", totals(320000, 296000), totals(310000, 259000), "GBP");
+      const GBP_SEPTEMBER = comparison(
+        "2026-09",
+        "2026-08",
+        totals(320000, 296000),
+        totals(310000, 259000),
+        "GBP"
+      );
       const fetchMock = mockApi({
         "/api/comparison": [SEPTEMBER],
         "/api/comparison?currency=GBP": [GBP_SEPTEMBER],
@@ -554,12 +746,21 @@ describe("OverviewPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Pick GBP" }));
 
       expect(await screen.findByText("£3,200.00")).not.toBeNull();
-      expect(urls(fetchMock, "/api/comparison")).toEqual(["/api/comparison", "/api/comparison?currency=GBP"]);
+      expect(urls(fetchMock, "/api/comparison")).toEqual([
+        "/api/comparison",
+        "/api/comparison?currency=GBP",
+      ]);
       expect(screen.getByTestId("selected").textContent).toBe("GBP");
     });
 
     it("keeps the month the user is looking at when the currency changes", async () => {
-      const GBP_AUGUST = comparison("2026-08", "2026-07", totals(310000, 259000), totals(300000, 250000), "GBP");
+      const GBP_AUGUST = comparison(
+        "2026-08",
+        "2026-07",
+        totals(310000, 259000),
+        totals(300000, 250000),
+        "GBP"
+      );
       const fetchMock = mockApi({
         "/api/comparison": [SEPTEMBER],
         "/api/comparison?month=2026-08": [AUGUST],
@@ -567,28 +768,44 @@ describe("OverviewPage", () => {
       });
       renderWithCurrency();
       await screen.findByRole("article", { name: INCOME });
-      await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /previous month/i })
+      );
       await screen.findByRole("heading", { name: "August 2026" });
 
       await userEvent.click(screen.getByRole("button", { name: "Pick GBP" }));
 
       expect(await screen.findByText("£3,100.00")).not.toBeNull();
-      expect(screen.getByRole("heading", { name: "August 2026" })).not.toBeNull();
-      expect(urls(fetchMock, "/api/comparison").at(-1)).toBe("/api/comparison?month=2026-08&currency=GBP");
+      expect(
+        screen.getByRole("heading", { name: "August 2026" })
+      ).not.toBeNull();
+      expect(urls(fetchMock, "/api/comparison").at(-1)).toBe(
+        "/api/comparison?month=2026-08&currency=GBP"
+      );
     });
 
     it("asks for the recent transactions without conversion and without a currency, even when one is chosen", async () => {
       localStorage.setItem("spendwise.currency", "USD");
-      const fetchMock = mockApi({ "/api/comparison?currency=USD": [USD_SEPTEMBER] });
+      const fetchMock = mockApi({
+        "/api/comparison?currency=USD": [USD_SEPTEMBER],
+      });
 
       renderWithCurrency();
       await screen.findByRole("article", { name: INCOME });
 
-      expect(urls(fetchMock, "/api/transactions")).toEqual(["/api/transactions?month=2026-09&convert=false"]);
+      expect(urls(fetchMock, "/api/transactions")).toEqual([
+        "/api/transactions?month=2026-09&convert=false",
+      ]);
     });
 
     it("does not load the recent transactions again when the currency changes, they are not converted", async () => {
-      const GBP_SEPTEMBER = comparison("2026-09", "2026-08", totals(320000, 296000), totals(310000, 259000), "GBP");
+      const GBP_SEPTEMBER = comparison(
+        "2026-09",
+        "2026-08",
+        totals(320000, 296000),
+        totals(310000, 259000),
+        "GBP"
+      );
       const fetchMock = mockApi({
         "/api/comparison": [SEPTEMBER],
         "/api/comparison?currency=GBP": [GBP_SEPTEMBER],
@@ -599,19 +816,25 @@ describe("OverviewPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Pick GBP" }));
       await screen.findByText("£3,200.00");
 
-      expect(urls(fetchMock, "/api/transactions")).toEqual(["/api/transactions?month=2026-09&convert=false"]);
+      expect(urls(fetchMock, "/api/transactions")).toEqual([
+        "/api/transactions?month=2026-09&convert=false",
+      ]);
     });
 
     it("keeps the saved currency when the answer says some transactions are left out", async () => {
       localStorage.setItem("spendwise.currency", "USD");
       const fetchMock = mockApi({
-        "/api/comparison?currency=USD": [{ status: 200, body: { ...USD_SEPTEMBER.body, unconvertedCount: 2 } }],
+        "/api/comparison?currency=USD": [
+          { status: 200, body: { ...USD_SEPTEMBER.body, unconvertedCount: 2 } },
+        ],
       });
 
       renderWithCurrency();
       await screen.findByRole("note");
 
-      expect(urls(fetchMock, "/api/comparison")).toEqual(["/api/comparison?currency=USD"]);
+      expect(urls(fetchMock, "/api/comparison")).toEqual([
+        "/api/comparison?currency=USD",
+      ]);
       expect(localStorage.getItem("spendwise.currency")).toBe("USD");
       expect(screen.getByTestId("selected").textContent).toBe("USD");
     });
@@ -620,42 +843,69 @@ describe("OverviewPage", () => {
       localStorage.setItem("spendwise.currency", "XYZ");
       const fetchMock = mockApi({
         "/api/comparison?currency=XYZ": [
-          { status: 400, body: { code: "invalid-currency", message: "Unsupported currency: EUR/XYZ" } },
+          {
+            status: 400,
+            body: {
+              code: "invalid-currency",
+              message: "Unsupported currency: EUR/XYZ",
+            },
+          },
         ],
         "/api/comparison": [SEPTEMBER],
       });
 
       renderWithCurrency();
 
-      expect(await screen.findByRole("article", { name: INCOME })).not.toBeNull();
+      expect(
+        await screen.findByRole("article", { name: INCOME })
+      ).not.toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
-      expect(urls(fetchMock, "/api/comparison")).toEqual(["/api/comparison?currency=XYZ", "/api/comparison"]);
+      expect(urls(fetchMock, "/api/comparison")).toEqual([
+        "/api/comparison?currency=XYZ",
+        "/api/comparison",
+      ]);
       expect(localStorage.getItem("spendwise.currency")).toBeNull();
       expect(screen.getByTestId("selected").textContent).toBe("none");
-      await waitFor(() => expect(screen.getByTestId("current").textContent).toBe("EUR"));
+      await waitFor(() =>
+        expect(screen.getByTestId("current").textContent).toBe("EUR")
+      );
     });
 
     it("still shows an invalid-currency error when no currency was chosen, instead of asking again", async () => {
       const fetchMock = mockApi({
-        "/api/comparison": [{ status: 400, body: { code: "invalid-currency", message: "Unsupported currency" } }],
+        "/api/comparison": [
+          {
+            status: 400,
+            body: { code: "invalid-currency", message: "Unsupported currency" },
+          },
+        ],
       });
 
       renderWithCurrency();
 
-      expect((await screen.findByRole("alert")).textContent).toBe("Unsupported currency");
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Unsupported currency"
+      );
       expect(urls(fetchMock, "/api/comparison")).toHaveLength(1);
     });
 
     it("keeps the chosen currency when the user retries after a rates error", async () => {
       localStorage.setItem("spendwise.currency", "USD");
-      const fetchMock = mockApi({ "/api/comparison?currency=USD": [RATES_UNAVAILABLE, USD_SEPTEMBER] });
+      const fetchMock = mockApi({
+        "/api/comparison?currency=USD": [RATES_UNAVAILABLE, USD_SEPTEMBER],
+      });
       renderWithCurrency();
       await screen.findByRole("alert");
 
       await userEvent.click(screen.getByRole("button", { name: /retry/i }));
 
-      expect(await screen.findByRole("article", { name: INCOME })).not.toBeNull();
-      expect(urls(fetchMock, "/api/comparison")).toEqual(["/api/comparison?currency=USD", "/api/comparison?currency=USD"]);
+      expect(
+        await screen.findByRole("article", { name: INCOME })
+      ).not.toBeNull();
+      expect(urls(fetchMock, "/api/comparison")).toEqual([
+        "/api/comparison?currency=USD",
+        "/api/comparison?currency=USD",
+      ]);
     });
 
     it("shows only the month in the month name, because the currency is in the dropdown", async () => {
@@ -663,33 +913,51 @@ describe("OverviewPage", () => {
 
       renderWithCurrency();
 
-      expect(await screen.findByRole("heading", { level: 2, name: "September 2026" })).not.toBeNull();
+      expect(
+        await screen.findByRole("heading", { level: 2, name: "September 2026" })
+      ).not.toBeNull();
     });
   });
 
   describe("month navigation", () => {
     it("goes to the previous month and shows its cards", async () => {
-      const fetchMock = mockApi({ "/api/comparison": [SEPTEMBER], "/api/comparison?month=2026-08": [AUGUST] });
+      const fetchMock = mockApi({
+        "/api/comparison": [SEPTEMBER],
+        "/api/comparison?month=2026-08": [AUGUST],
+      });
 
       renderPage();
       await screen.findByRole("article", { name: INCOME });
-      await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /previous month/i })
+      );
 
-      expect(await screen.findByRole("heading", { name: "August 2026" })).not.toBeNull();
+      expect(
+        await screen.findByRole("heading", { name: "August 2026" })
+      ).not.toBeNull();
       expect(card(SAVED).textContent).toContain("€510.00");
       expect(card(SAVED).textContent).toContain("vs July");
-      expect(comparisonCalls(fetchMock).at(-1)).toBe("/api/comparison?month=2026-08");
+      expect(comparisonCalls(fetchMock).at(-1)).toBe(
+        "/api/comparison?month=2026-08"
+      );
     });
 
     it("disables 'next month' on the latest month and enables it after going back", async () => {
-      mockApi({ "/api/comparison": [SEPTEMBER], "/api/comparison?month=2026-08": [AUGUST] });
+      mockApi({
+        "/api/comparison": [SEPTEMBER],
+        "/api/comparison?month=2026-08": [AUGUST],
+      });
 
       renderPage();
       await screen.findByRole("article", { name: INCOME });
-      const next = screen.getByRole("button", { name: /next month/i }) as HTMLButtonElement;
+      const next = screen.getByRole("button", {
+        name: /next month/i,
+      }) as HTMLButtonElement;
       expect(next.disabled).toBe(true);
 
-      await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /previous month/i })
+      );
       await screen.findByRole("heading", { name: "August 2026" });
 
       expect(next.disabled).toBe(false);
@@ -704,36 +972,74 @@ describe("OverviewPage", () => {
 
       renderPage();
       await screen.findByRole("article", { name: INCOME });
-      await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /previous month/i })
+      );
       await screen.findByRole("heading", { name: "August 2026" });
-      await userEvent.click(screen.getByRole("button", { name: /next month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /next month/i })
+      );
 
-      expect(await screen.findByRole("heading", { name: "September 2026" })).not.toBeNull();
-      expect(comparisonCalls(fetchMock).at(-1)).toBe("/api/comparison?month=2026-09");
-      expect((screen.getByRole("button", { name: /next month/i }) as HTMLButtonElement).disabled).toBe(true);
+      expect(
+        await screen.findByRole("heading", { name: "September 2026" })
+      ).not.toBeNull();
+      expect(comparisonCalls(fetchMock).at(-1)).toBe(
+        "/api/comparison?month=2026-09"
+      );
+      expect(
+        (
+          screen.getByRole("button", {
+            name: /next month/i,
+          }) as HTMLButtonElement
+        ).disabled
+      ).toBe(true);
     });
 
     it("moves back across a year boundary", async () => {
-      const january = comparison("2027-01", "2026-12", totals(100000, 50000), totals(100000, 40000));
-      const december = comparison("2026-12", "2026-11", totals(100000, 40000), totals(100000, 30000));
-      mockApi({ "/api/comparison": [january], "/api/comparison?month=2026-12": [december] });
+      const january = comparison(
+        "2027-01",
+        "2026-12",
+        totals(100000, 50000),
+        totals(100000, 40000)
+      );
+      const december = comparison(
+        "2026-12",
+        "2026-11",
+        totals(100000, 40000),
+        totals(100000, 30000)
+      );
+      mockApi({
+        "/api/comparison": [january],
+        "/api/comparison?month=2026-12": [december],
+      });
 
       renderPage();
       await screen.findByRole("article", { name: INCOME });
-      await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /previous month/i })
+      );
 
-      expect(await screen.findByRole("heading", { name: "December 2026" })).not.toBeNull();
+      expect(
+        await screen.findByRole("heading", { name: "December 2026" })
+      ).not.toBeNull();
     });
 
     it("shows zeros for an earlier month without transactions, not the empty state", async () => {
       const july = comparison("2026-07", "2026-06", totals(0, 0), totals(0, 0));
-      mockApi({ "/api/comparison": [AUGUST], "/api/comparison?month=2026-07": [july] });
+      mockApi({
+        "/api/comparison": [AUGUST],
+        "/api/comparison?month=2026-07": [july],
+      });
 
       renderPage();
       await screen.findByRole("article", { name: INCOME });
-      await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /previous month/i })
+      );
 
-      expect(await screen.findByRole("heading", { name: "July 2026" })).not.toBeNull();
+      expect(
+        await screen.findByRole("heading", { name: "July 2026" })
+      ).not.toBeNull();
       expect(card(INCOME).textContent).toContain("€0.00");
       expect(screen.queryByText(/no transactions yet/i)).toBeNull();
     });
@@ -741,26 +1047,41 @@ describe("OverviewPage", () => {
 
   describe("errors", () => {
     it("shows an alert and no numbers when exchange rates are unavailable, and retries on request", async () => {
-      const fetchMock = mockApi({ "/api/comparison": [RATES_UNAVAILABLE, SEPTEMBER] });
+      const fetchMock = mockApi({
+        "/api/comparison": [RATES_UNAVAILABLE, SEPTEMBER],
+      });
 
       renderPage();
 
-      expect((await screen.findByRole("alert")).textContent).toMatch(/exchange rates/i);
+      expect((await screen.findByRole("alert")).textContent).toMatch(
+        /exchange rates/i
+      );
       expect(screen.queryByRole("article")).toBeNull();
 
       await userEvent.click(screen.getByRole("button", { name: /retry/i }));
 
-      expect(await screen.findByRole("article", { name: INCOME })).not.toBeNull();
+      expect(
+        await screen.findByRole("article", { name: INCOME })
+      ).not.toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
       expect(comparisonCalls(fetchMock)).toHaveLength(2);
     });
 
     it("shows a generic alert for any other server error", async () => {
-      mockApi({ "/api/comparison": [{ status: 500, body: { code: "server-error", message: "Something went wrong" } }] });
+      mockApi({
+        "/api/comparison": [
+          {
+            status: 500,
+            body: { code: "server-error", message: "Something went wrong" },
+          },
+        ],
+      });
 
       renderPage();
 
-      expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong");
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Something went wrong"
+      );
       expect(screen.getByRole("button", { name: /retry/i })).not.toBeNull();
     });
 
@@ -771,7 +1092,9 @@ describe("OverviewPage", () => {
 
       renderPage();
 
-      expect((await screen.findByRole("alert")).textContent).toBe("Something went wrong");
+      expect((await screen.findByRole("alert")).textContent).toBe(
+        "Something went wrong"
+      );
     });
 
     it("shows the error and no cards when moving to another month fails", async () => {
@@ -782,9 +1105,13 @@ describe("OverviewPage", () => {
 
       renderPage();
       await screen.findByRole("article", { name: INCOME });
-      await userEvent.click(screen.getByRole("button", { name: /previous month/i }));
+      await userEvent.click(
+        screen.getByRole("button", { name: /previous month/i })
+      );
 
-      expect((await screen.findByRole("alert")).textContent).toMatch(/exchange rates/i);
+      expect((await screen.findByRole("alert")).textContent).toMatch(
+        /exchange rates/i
+      );
       expect(screen.queryByRole("article")).toBeNull();
     });
   });

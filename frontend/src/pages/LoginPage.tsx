@@ -1,7 +1,7 @@
-import { useState, type SubmitEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { loginUser, type LoginResult } from '../api/login';
-import styles from './LoginPage.module.scss';
+import { useState, type SubmitEvent } from "react";
+import { Link } from "react-router-dom";
+import { loginUser, type LoginResult } from "../api/login";
+import styles from "./LoginPage.module.scss";
 
 type LoginPageProps = {
   // Reads the session after a successful login. false: the server accepted the login, but no
@@ -12,14 +12,14 @@ type LoginPageProps = {
 
 const SESSION_NOT_STARTED: LoginResult = {
   ok: false,
-  code: 'session-not-started',
+  code: "session-not-started",
   message:
-    'Signed in, but the session could not be started. Check that your browser allows cookies, then try again.',
+    "Signed in, but the session could not be started. Check that your browser allows cookies, then try again.",
 };
 
 export default function LoginPage({ onLoggedIn, notice }: LoginPageProps) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [result, setResult] = useState<LoginResult | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -57,7 +57,9 @@ export default function LoginPage({ onLoggedIn, notice }: LoginPageProps) {
           ×
         </Link>
         <h1 className={styles.title}>Sign in</h1>
-        <p className={styles.subtitle}>Welcome back. Sign in to see your money.</p>
+        <p className={styles.subtitle}>
+          Welcome back. Sign in to see your money.
+        </p>
         {notice && (
           <p role="status" className={styles.notice}>
             {notice}

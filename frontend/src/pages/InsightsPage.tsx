@@ -27,7 +27,9 @@ export default function InsightsPage() {
   const [attempt, setAttempt] = useState(0);
   // The answer is kept with the request it belongs to. When the user retries or chooses another
   // currency, the request changes, and until its answer arrives the page shows "Loading…".
-  const [answer, setAnswer] = useState<{ request: string; view: View } | null>(null);
+  const [answer, setAnswer] = useState<{ request: string; view: View } | null>(
+    null
+  );
   const request = `${attempt}:${selected ?? ""}`;
   const view: View =
     answer?.request === request ? answer.view : { status: "loading" };
@@ -38,13 +40,19 @@ export default function InsightsPage() {
     getCategoryChanges(selected).then((result) => {
       if (cancelled) return;
       if (result.ok) {
-        setAnswer({ request, view: { status: "ready", data: result.categoryChanges } });
+        setAnswer({
+          request,
+          view: { status: "ready", data: result.categoryChanges },
+        });
       } else {
         const message =
           result.code === "rates-unavailable"
             ? RATES_UNAVAILABLE_MESSAGE
             : result.message;
-        setAnswer({ request, view: { status: "error", code: result.code, message } });
+        setAnswer({
+          request,
+          view: { status: "error", code: result.code, message },
+        });
       }
     });
     return () => {
@@ -66,7 +74,10 @@ export default function InsightsPage() {
 
   return (
     <div>
-      <PageHeader title="Insights" subtitle="What changed in your spending this month">
+      <PageHeader
+        title="Insights"
+        subtitle="What changed in your spending this month"
+      >
         {view.status === "ready" && <Pill>{formatMonth(view.data.month)}</Pill>}
       </PageHeader>
 

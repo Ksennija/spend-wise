@@ -54,7 +54,10 @@ describe("RegistrationPage", () => {
   });
 
   it("shows the error as an alert when the email is already registered", async () => {
-    mockFetchResponse(409, { code: "email-taken", message: "Email already registered" });
+    mockFetchResponse(409, {
+      code: "email-taken",
+      message: "Email already registered",
+    });
 
     renderPage();
     await fillAndSubmit("taken@example.com", "ValidPass123");
@@ -77,7 +80,10 @@ describe("RegistrationPage", () => {
   });
 
   it("disables the button and clears the previous message while the request is in flight", async () => {
-    mockFetchResponse(409, { code: "email-taken", message: "Email already registered" });
+    mockFetchResponse(409, {
+      code: "email-taken",
+      message: "Email already registered",
+    });
     const onRegistered = jest.fn();
     renderPage(onRegistered);
     await fillAndSubmit("taken@example.com", "ValidPass123");
@@ -95,16 +101,25 @@ describe("RegistrationPage", () => {
 
     await userEvent.click(screen.getByRole("button", { name: /sign up/i }));
 
-    expect((screen.getByRole("button", { name: /sign up/i }) as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole("button", { name: /sign up/i }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
     expect(screen.queryByRole("alert")).toBeNull();
 
     finish({
       ok: true,
       status: 201,
-      json: async () => ({ code: "registered", message: "The registration is succeeded" }),
+      json: async () => ({
+        code: "registered",
+        message: "The registration is succeeded",
+      }),
     });
     await waitFor(() => expect(onRegistered).toHaveBeenCalledTimes(1));
-    expect((screen.getByRole("button", { name: /sign up/i }) as HTMLButtonElement).disabled).toBe(false);
+    expect(
+      (screen.getByRole("button", { name: /sign up/i }) as HTMLButtonElement)
+        .disabled
+    ).toBe(false);
   });
 
   it("shows the SpendWise logo above the card as a link to the home page", () => {
@@ -124,33 +139,48 @@ describe("RegistrationPage", () => {
   it("has a Close link to the home page", () => {
     renderPage();
 
-    const link = screen.getByRole("link", { name: "Close and go back to the home page" });
+    const link = screen.getByRole("link", {
+      name: "Close and go back to the home page",
+    });
     expect(link.getAttribute("href")).toBe("/");
   });
 
   it("sets autocomplete on the fields and keeps the page heading", () => {
     renderPage();
 
-    expect(screen.getByLabelText(/email/i).getAttribute("autocomplete")).toBe("email");
-    expect(screen.getByLabelText(/password/i).getAttribute("autocomplete")).toBe("new-password");
-    expect(screen.getByRole("heading", { level: 1, name: "Sign up" })).not.toBeNull();
+    expect(screen.getByLabelText(/email/i).getAttribute("autocomplete")).toBe(
+      "email"
+    );
+    expect(
+      screen.getByLabelText(/password/i).getAttribute("autocomplete")
+    ).toBe("new-password");
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Sign up" })
+    ).not.toBeNull();
   });
 
   it("shows the rule for the password under its field, and ties it to the field for screen readers", () => {
     renderPage();
 
     const password = screen.getByLabelText(/password/i);
-    const hint = document.getElementById(password.getAttribute("aria-describedby") ?? "");
+    const hint = document.getElementById(
+      password.getAttribute("aria-describedby") ?? ""
+    );
     expect(hint?.textContent).toBe("At least 8 characters");
   });
 
   it("says what is wrong with the password, not just that it is invalid", async () => {
-    mockFetchResponse(400, { code: "invalid-password", message: "Invalid password" });
+    mockFetchResponse(400, {
+      code: "invalid-password",
+      message: "Invalid password",
+    });
 
     renderPage();
     await fillAndSubmit("newuser@example.com", "short");
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Use a password of at least 8 characters.");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Use a password of at least 8 characters."
+    );
   });
 
   it("says what is wrong with the email, not just that it is invalid", async () => {
@@ -159,6 +189,8 @@ describe("RegistrationPage", () => {
     renderPage();
     await fillAndSubmit("a@b", "ValidPass123"); // the browser lets this through; the server answers
 
-    expect((await screen.findByRole("alert")).textContent).toBe("Enter a valid email address.");
+    expect((await screen.findByRole("alert")).textContent).toBe(
+      "Enter a valid email address."
+    );
   });
 });

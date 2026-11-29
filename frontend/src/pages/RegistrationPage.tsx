@@ -1,13 +1,15 @@
-import { useState, type SubmitEvent } from 'react';
-import { Link } from 'react-router-dom';
-import { registerUser, type RegisterResult } from '../api/register';
-import styles from './RegistrationPage.module.scss';
+import { useState, type SubmitEvent } from "react";
+import { Link } from "react-router-dom";
+import { registerUser, type RegisterResult } from "../api/register";
+import styles from "./RegistrationPage.module.scss";
 
 type RegistrationPageProps = { onRegistered: () => void }; // the app shows the sign-in page, which says the account was created
 
-export default function RegistrationPage({ onRegistered }: RegistrationPageProps) {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+export default function RegistrationPage({
+  onRegistered,
+}: RegistrationPageProps) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [result, setResult] = useState<RegisterResult | null>(null);
   const [pending, setPending] = useState(false);
 
