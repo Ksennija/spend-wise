@@ -11,19 +11,13 @@ import { logoutRoutes } from './routes/logout.js';
 import { meRoutes } from './routes/me.js';
 import { registerRoutes } from './routes/register.js';
 import { transactionsRoutes } from './routes/transactions.js';
+import { trustProxySetting } from './trustProxy.js';
 
 export type AppOptions = {
   // Max login/register attempts per IP per window. Without it the default limit applies, except
   // under test, where the suites log in many times from one address.
   authRateLimit?: number;
 };
-
-// TRUST_PROXY: "true", a number of proxy hops, or a subnet list. Unset means no proxy is trusted.
-function trustProxySetting(value: string | undefined): boolean | number | string | undefined {
-  if (!value || value === 'false') return undefined;
-  if (value === 'true') return true;
-  return /^\d+$/.test(value) ? Number(value) : value;
-}
 
 export function createApp(options: AppOptions = {}) {
   const app = express();

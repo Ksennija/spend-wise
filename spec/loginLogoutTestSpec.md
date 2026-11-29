@@ -273,3 +273,61 @@
 
 **Priority:** Medium
 **Type:** Negative / Functional
+
+---
+
+# Test Case 11: The session cookie behind a proxy that ends HTTPS
+
+**Preconditions:**
+
+- The backend runs with `NODE_ENV=production` behind a proxy that ends HTTPS and sends `X-Forwarded-Proto: https`
+- A registered user exists
+
+**Test Data:**
+
+- Valid credentials, with `TRUST_PROXY` unset, and then set to `1`
+
+**Steps:**
+
+1. Start the backend without `TRUST_PROXY` and read its log
+2. Log in through the proxy
+3. Start it again with `TRUST_PROXY=1` and log in again
+
+**Expected Result:**
+
+- Without `TRUST_PROXY` the backend prints a warning at startup that names `TRUST_PROXY` and the missing session cookie
+- Without `TRUST_PROXY` the login answers 200 but no `Set-Cookie` is sent, so the user is not signed in
+- With `TRUST_PROXY=1` there is no warning, and the login sets a `connect.sid` cookie that is `Secure` and `HttpOnly`
+- The sign-in page shows "Signed in, but the session could not be started…" for the first case (see Test Case 10)
+
+**Priority:** High
+**Type:** Negative / Configuration
+
+---
+
+# Test Case 12: Passwords are hashed with a configurable cost
+
+**Preconditions:**
+
+- A database with one user whose password was hashed at cost 10
+
+**Test Data:**
+
+- `BCRYPT_ROUNDS` unset, set to `4`, and set to `3`
+
+**Steps:**
+
+1. Register a new user with each setting that is valid
+2. Read the stored hash
+3. Log in with the old user and with the new one
+4. Start the backend with `BCRYPT_ROUNDS=3`
+
+**Expected Result:**
+
+- With the setting unset the stored hash has cost 10. With `4` it has cost 4
+- Both the old user (cost 10) and the new user can log in with the correct password, whatever the setting
+- The backend refuses to start with `3` (and with 16, 0, a decimal or text), and says "BCRYPT_ROUNDS must be a whole number from 4 to 15"
+- In production, a value below 10 prints a warning that says to unset it
+
+**Priority:** Medium
+**Type:** Positive / Configuration

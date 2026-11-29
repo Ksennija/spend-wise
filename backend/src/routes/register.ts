@@ -2,9 +2,8 @@ import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { normalizeEmail } from '../domain/auth/normalizeEmail.js';
 import { validateRegistration } from '../domain/auth/validateRegistration.js';
+import { BCRYPT_SALT_ROUNDS } from '../domain/auth/passwordHashing.js';
 import { createUser, isEmailTaken } from '../db/userRepository.js';
-
-const BCRYPT_SALT_ROUNDS = 10;
 
 const VALIDATION_RESPONSES = {
   'invalid-email': { code: 'invalid-email', message: 'Invalid email' },
