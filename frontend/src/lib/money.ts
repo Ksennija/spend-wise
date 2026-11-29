@@ -12,3 +12,14 @@ export function formatSignedMoney(cents: number, currency: string): string {
     signDisplay: "exceptZero",
   }).format(cents / 100);
 }
+
+// Whole units with no decimals, rounded half away from zero: "€60" for 5,995 cents. For amounts
+// where the cents are noise. A page that shows the sign another way, such as an arrow, passes the
+// amount without its sign.
+export function formatWholeMoney(cents: number, currency: string): string {
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    maximumFractionDigits: 0,
+  }).format(cents / 100);
+}
