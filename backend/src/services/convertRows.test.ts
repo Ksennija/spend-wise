@@ -2,11 +2,12 @@ import { prisma } from '../db/client.js';
 import { pool } from '../db/pool.js';
 import { convertRowsToCurrency } from './convertRows.js';
 import type { FetchRates } from './frankfurterClient.js';
-import { RateServiceError } from './currencyConversionService.js';
+import { InvalidCurrencyError, RateServiceError } from './currencyConversionService.js';
 
 // Unusual codes so the tests never touch real cached rates.
 const TARGET = 'ZUB';
 const FOREIGN = 'ZUA';
+const UNKNOWN = 'ZUC'; // the fake rate service does not know this one
 
 function fakeApi(rates: Record<string, number>) {
   const calls: [string, string, string, string][] = [];
@@ -95,7 +96,7 @@ describe('convertRowsToCurrency', () => {
       api.fetchRates,
     );
 
-    expect(result[1]!.amountCents).toBe(-result[0]!.amountCents);
+    expect(result[1]!.amountCents).toBe(-result[0]!.amountCents!);
   });
 
   it('marks a row approximate when its day used an older cached rate', async () => {
@@ -117,5 +118,104 @@ describe('convertRowsToCurrency', () => {
 
   it('returns an empty list for no rows', async () => {
     expect(await convertRowsToCurrency([], TARGET, fakeApi({}).fetchRates)).toEqual([]);
+  });
+
+  describe('a currency the rate service does not know', () => {
+    // Like the real service: a pair with a currency it does not know is "unknown currency", and it
+    // does not say which of the two it means.
+    function fakeApiWithUnknown(unknown: string, rates: Record<string, number> = { '2026-08-01': 2 }) {
+      const calls: [string, string][] = [];
+      const fetchRates: FetchRates = async (base, quote, from, to) => {
+        calls.push([base, quote]);
+        if (base === unknown || quote === unknown) throw new InvalidCurrencyError(`Unsupported currency: ${base}/${quote}`);
+        return Object.entries(rates)
+          .filter(([date]) => date >= from && date <= to)
+          .map(([date, rate]) => ({ date, rate }));
+      };
+      return { fetchRates, calls };
+    }
+
+    it('leaves the rows of an unknown currency unconverted and converts the others', async () => {
+      const api = fakeApiWithUnknown(UNKNOWN);
+      const rows = [row('2026-08-01', 500, FOREIGN), row('2026-08-01', 700, UNKNOWN), row('2026-08-01', 300, TARGET)];
+
+      const result = await convertRowsToCurrency(rows, TARGET, api.fetchRates);
+
+      expect(result.map((r) => r.amountCents)).toEqual([1000, null, 300]);
+      expect(result.map((r) => r.row)).toEqual(rows);
+      expect(result[1]!.approximate).toBe(false);
+    });
+
+    it('does not let a typo hide the rest: every row of the unknown currency is left out', async () => {
+      const api = fakeApiWithUnknown(UNKNOWN);
+      const rows = [row('2026-08-01', 700, UNKNOWN), row('2026-08-02', -100, UNKNOWN)];
+
+      const result = await convertRowsToCurrency(rows, TARGET, api.fetchRates);
+
+      expect(result.map((r) => r.amountCents)).toEqual([null, null]);
+    });
+
+    it('raises the error when it is the target currency that the service does not know', async () => {
+      const api = fakeApiWithUnknown(UNKNOWN);
+
+      await expect(
+        convertRowsToCurrency([row('2026-08-01', 500, FOREIGN)], UNKNOWN, api.fetchRates),
+      ).rejects.toThrow(InvalidCurrencyError);
+    });
+
+    it('asks about the target on its own once, however many currencies fail', async () => {
+      const api = fakeApiWithUnknown(UNKNOWN);
+      const another = 'ZUD';
+      const failing: FetchRates = async (base, quote, from, to) => {
+        if (base === another) throw new InvalidCurrencyError(`Unsupported currency: ${base}/${quote}`);
+        return api.fetchRates(base, quote, from, to);
+      };
+      const rows = [row('2026-08-01', 1, UNKNOWN), row('2026-08-01', 1, another), row('2026-08-01', 1, FOREIGN)];
+
+      await convertRowsToCurrency(rows, TARGET, failing);
+
+      const probes = api.calls.filter(([base, quote]) => base === TARGET && quote === 'EUR');
+      expect(probes).toHaveLength(1);
+    });
+
+    it('does not ask about the target when nothing fails', async () => {
+      const api = fakeApiWithUnknown(UNKNOWN);
+
+      await convertRowsToCurrency([row('2026-08-01', 500, FOREIGN)], TARGET, api.fetchRates);
+
+      expect(api.calls).toEqual([[FOREIGN, TARGET]]);
+    });
+
+    it('needs no question about the target when the target is EUR, which the service always knows', async () => {
+      const api = fakeApiWithUnknown(UNKNOWN);
+
+      const result = await convertRowsToCurrency([row('2026-08-01', 500, UNKNOWN)], 'EUR', api.fetchRates);
+
+      expect(result[0]!.amountCents).toBeNull();
+      expect(api.calls).toEqual([[UNKNOWN, 'EUR']]);
+    });
+
+    it('raises a rate service error, not an answer about the currency, when the service is down for the question', async () => {
+      let call = 0;
+      const flaky: FetchRates = async (base, quote) => {
+        call += 1;
+        if (call === 1) throw new InvalidCurrencyError(`Unsupported currency: ${base}/${quote}`);
+        throw new RateServiceError('down');
+      };
+
+      await expect(convertRowsToCurrency([row('2026-08-01', 500, UNKNOWN)], TARGET, flaky)).rejects.toThrow(
+        RateServiceError,
+      );
+    });
+
+    it('still raises a rate service error for an outage, with no probe', async () => {
+      const down: FetchRates = async () => {
+        throw new RateServiceError('down');
+      };
+
+      await expect(convertRowsToCurrency([row('2026-08-01', 500, FOREIGN)], TARGET, down)).rejects.toThrow(
+        RateServiceError,
+      );
+    });
   });
 });

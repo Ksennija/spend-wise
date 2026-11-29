@@ -102,6 +102,7 @@ For the summary cards and the currency:
     "currency": "EUR",
     "ratesAvailable": true,
     "ratesApproximate": false,
+    "unconvertedCount": 0,
     "transactions": [
       {
         "id": "…",
@@ -131,8 +132,9 @@ For the summary cards and the currency:
 - `currency` is optional in the query, three letters, case-insensitive (`?currency=usd`). Without it the server uses the most common currency of the month, and EUR for a month without transactions. The response `currency` is the one that was used
 - `convertedAmountCents` is the signed amount in that currency, converted with the rate of the transaction's own day, rounded to whole cents. A transaction already in that currency is returned unchanged and needs no rate
 - `ratesApproximate` is true when a day used an older cached rate because the rate service had none (the same rule as the monthly comparison)
+- **A transaction in a currency the rate service does not know** (a stored typo such as `EUX`) stays in the list with its own amount and currency, its `convertedAmountCents` is `null`, and it is counted in `unconvertedCount`. The other transactions are converted. This is not an error and does not set `ratesAvailable` to false. `unconvertedCount` is `0` when the rate service could not answer at all, because that case has its own flag
 - **A rate outage does not hide the list.** When the rate service cannot answer, the answer is still 200 with the complete list, `ratesAvailable` is false and every `convertedAmountCents` is `null`. The page can then show the list and leave out the totals
-- A currency the rate service does not know is a mistake of the caller: 400 `invalid-currency`
+- A *requested* currency the rate service does not know is a mistake of the caller: 400 `invalid-currency`. It is told apart from a stored transaction in an unknown currency by asking the service about the requested currency alone (see `currencyConversionSpec.md`, Converting a list of rows)
 - The conversion is shared with the monthly comparison and the category changes (`backend/src/services/convertRows.ts`), so all three use the same rates and rounding
 - Amounts are added by their sign (money in above zero, money out below), as the Income and Expenses tabs split them. A refund is therefore money in here, where the Overview treats it as spending given back. The totals of this page can differ from the Overview's income and spending when there are refunds
 
@@ -144,7 +146,8 @@ For the summary cards and the currency:
 | `month` malformed (`abc`, `2026-13`, `2026-8`)   | 400 `invalid-month`, "Month must look like 2026-08"              |
 | `month` given more than once                     | 400 `invalid-month`                                              |
 | `currency` malformed (`EURO`, `E1`) or given more than once | 400 `invalid-currency`, "Currency must be a three-letter code" |
-| `currency` the rate service does not know        | 400 `invalid-currency`                                           |
+| `currency` (the requested one) the rate service does not know | 400 `invalid-currency`                                      |
+| A stored transaction has a currency the rate service does not know | Not an error: 200, that transaction has `convertedAmountCents: null` and is counted in `unconvertedCount` |
 | Rate service down or without a rate              | Not an error: 200, the complete list, `ratesAvailable: false`, `convertedAmountCents: null` |
 | Database or unexpected error                     | 500 `server-error`, "Something went wrong", logged on the server |
 | Network failure or malformed body in the browser | A generic error message and Retry                                |

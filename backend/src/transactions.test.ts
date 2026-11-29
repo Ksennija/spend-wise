@@ -25,6 +25,16 @@ async function loggedInAgent(email: string) {
   return { agent, userId: user!.id };
 }
 
+// The rate service as the real one answers: 422 for a currency it does not know, an empty list
+// (no rate needed) for the question about the target currency alone.
+function mockRateServiceWithUnknown(unknown: string) {
+  return jest.spyOn(globalThis, "fetch").mockImplementation(async (input) =>
+    String(input).includes(unknown)
+      ? new Response(null, { status: 422 })
+      : new Response("[]", { status: 200 }),
+  );
+}
+
 describe("GET /api/transactions", () => {
   afterEach(async () => {
     jest.restoreAllMocks();
@@ -151,6 +161,7 @@ describe("GET /api/transactions", () => {
       currency: "EUR",
       ratesAvailable: true,
       ratesApproximate: false,
+      unconvertedCount: 0,
       transactions: [],
     });
   });
@@ -184,6 +195,7 @@ describe("GET /api/transactions", () => {
         currency: "EUR",
         ratesAvailable: true,
         ratesApproximate: false,
+        unconvertedCount: 0,
         transactions: [],
       });
     });
@@ -250,6 +262,35 @@ describe("GET /api/transactions", () => {
   });
 
   describe("with a currency", () => {
+    it("keeps a transaction of a currency the rate service does not know in the list, unconverted, and counts it", async () => {
+      const UNKNOWN = "ZVD";
+      const { agent, userId } = await loggedInAgent(USER_EMAIL);
+      await prisma.transaction.createMany({
+        data: [tx("2026-08-10", -1000, HOME), tx("2026-08-11", -500, UNKNOWN)].map((t) => ({ ...t, userId })),
+      });
+      const fetchMock = mockRateServiceWithUnknown(UNKNOWN);
+
+      try {
+        const res = await agent.get(`/api/transactions?month=2026-08&currency=${HOME}`);
+
+        expect(res.status).toBe(200);
+        expect(res.body.ratesAvailable).toBe(true);
+        expect(res.body.unconvertedCount).toBe(1);
+        expect(
+          res.body.transactions.map((t: { amountCents: number; currency: string; convertedAmountCents: number | null }) => [
+            t.amountCents,
+            t.currency,
+            t.convertedAmountCents,
+          ]),
+        ).toEqual([
+          [-500, UNKNOWN, null],
+          [-1000, HOME, -1000],
+        ]);
+      } finally {
+        fetchMock.mockRestore();
+      }
+    });
+
     it("converts each amount into the currency from the query, case-insensitively", async () => {
       const { agent, userId } = await loggedInAgent(USER_EMAIL);
       await prisma.exchangeRate.create({

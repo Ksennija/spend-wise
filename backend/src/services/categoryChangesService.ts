@@ -12,6 +12,7 @@ export type CategoryChanges = {
   hasTransactions: boolean;
   changes: CategoryChange[];
   ratesApproximate: boolean; // true when a day used an older cached rate because the API had none
+  unconvertedCount: number; // transactions left out because the rate service does not know their currency
 };
 
 const DEFAULT_CURRENCY = 'EUR';
@@ -32,6 +33,7 @@ export async function getCategoryChanges(
       hasTransactions: false,
       changes: [],
       ratesApproximate: false,
+      unconvertedCount: 0,
     };
   }
 
@@ -39,13 +41,15 @@ export async function getCategoryChanges(
   const rows = await findTransactionsInRange(userId, previous.start, current.end);
   const currency = requestedCurrency?.toUpperCase() ?? mostCommonCurrency(rows) ?? DEFAULT_CURRENCY;
 
-  const converted = (await convertRowsToCurrency(rows, currency, fetchRates)).map(
-    ({ row, amountCents, approximate }) => ({
-      date: row.date,
-      category: categorize(row),
-      amountCents,
-      approximate,
-    }),
+  // A row in a currency the rate service does not know has no converted amount. It is left out of
+  // the changes and counted, so the page can say so.
+  const results = await convertRowsToCurrency(rows, currency, fetchRates);
+  const unconvertedCount = results.filter((result) => result.amountCents === null).length;
+  const converted = results.flatMap(
+    ({ row, amountCents, approximate }) =>
+      amountCents === null
+        ? []
+        : [{ date: row.date, category: categorize(row), amountCents, approximate }],
   );
 
   const within = (window: { start: string; end: string }) =>
@@ -57,5 +61,6 @@ export async function getCategoryChanges(
     hasTransactions: true,
     changes: computeCategoryChanges(within(previous), within(current)),
     ratesApproximate: converted.some((c) => c.approximate),
+    unconvertedCount,
   };
 }

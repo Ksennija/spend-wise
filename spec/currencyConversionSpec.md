@@ -44,6 +44,16 @@ Service: `src/services/currencyConversionService.ts`. Dates are `YYYY-MM-DD`. Cu
 
 When any error occurs, nothing from that call is stored. `getRatesWithFallback` is the exception: it covers `RateServiceError` for single days (see Fallback) and stores the rates the API did return. `InvalidCurrencyError` is never covered by a fallback.
 
+## Converting a list of rows
+
+`convertRowsToCurrency(rows, target)` in `src/services/convertRows.ts` converts every row of a list into the target currency, each with the rate of its own day. The monthly comparison, the category changes and the transactions list all use it, so they share the same rates and rounding. The result is in the same order as the rows. Each row has `amountCents`, `approximate` (an older rate was used) and the row itself.
+
+- **A row in a currency the rate service does not know** (for example a stored typo such as `EUX`) comes back with `amountCents: null`. The other rows are converted as usual. The caller leaves such rows out of its totals and counts them (`unconvertedCount`)
+- **Which currency is unknown?** The API answers 422 for a pair without saying which of the two it means. When a currency fails with `InvalidCurrencyError`, the service asks the API about the target currency alone (the target against EUR). If the API knows the target, the failing currency is the row's own and its rows are left unconverted. If the API does not know the target, nothing can be converted and the `InvalidCurrencyError` is raised, so the caller answers 400 `invalid-currency`
+- That question is asked at most once per call, however many currencies fail. It is not asked when everything converts, or when the target is EUR
+- If the API is down for that question, the `RateServiceError` is raised and the usual outage handling applies. It is not taken as an answer about the currency
+- A rate outage is not covered by this: it still raises `RateServiceError` (or uses an older rate, see Fallback)
+
 ## Fallback
 
 Used by the monthly comparison and the category changes, so a short outage of the rate API does not break them. `getRate`, `getRates` and `convertCents` stay strict.
@@ -79,6 +89,7 @@ Used by the monthly comparison and the category changes, so a short outage of th
 
 ## Out of scope
 
+- Rejecting a currency the rate service does not support when a CSV is imported. It needs the list of supported currencies (the currencies endpoint, a later revision), and it would not fix rows that are already stored
 - Using the service in the month-over-month comparison (needs a decision on the user's home currency)
 - An HTTP endpoint or a UI for rates
 - Retrying or backing off on 429 and 5xx

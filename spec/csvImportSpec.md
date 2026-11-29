@@ -24,7 +24,7 @@ Based on `spec/samples/bank-export-sample.csv`.
 - `Booking date`: `DD.MM.YYYY`, must be a real calendar date
 - `Amount`: signed decimal with `,` as the decimal separator and at most 2 decimals, e.g. `-12,50`, `3200,00`. Negative is money out, positive is money in
 - `Counterparty` and `Details`: text; at least one must be non-empty
-- `Currency`: three letters (e.g. `EUR`), stored upper-cased (no conversion)
+- `Currency`: three letters (e.g. `EUR`), stored upper-cased (no conversion). The import does not check that the exchange rate service knows the code, so a typo such as `EUX` is imported. Its amounts are then left out of converted totals and counted (see `monthComparisonSpec.md`, `unconvertedCount`)
 - Limits: 2 MB file size, 5,000 data rows
 
 ## Behaviour: `POST /api/transactions/import`
@@ -83,3 +83,4 @@ Success body: `{ code: 'imported', imported: n, duplicates: n, rejected: [{ row,
 - Is a single fixed format enough? Check 2–3 real bank exports before widening the scope
 - "Income" is derived from positive amounts. Refunds and reimbursements are positive but are not income
 - Concurrent imports by the same user could slip past the duplicate check (accepted for the MVP)
+- Should the import reject a currency the exchange rate service does not support? It needs the list of supported currencies (the currencies endpoint, a later revision). Rows already stored with such a currency are handled by `unconvertedCount` in any case

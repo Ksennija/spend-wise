@@ -2,7 +2,7 @@ import { prisma } from '../db/client.js';
 import { pool } from '../db/pool.js';
 import { createUser, findUserByEmail } from '../db/userRepository.js';
 import { getCategoryChanges } from './categoryChangesService.js';
-import { RateServiceError } from './currencyConversionService.js';
+import { InvalidCurrencyError, RateServiceError } from './currencyConversionService.js';
 import type { FetchRates } from './frankfurterClient.js';
 
 const EMAIL = 'category-changes-service@example.com';
@@ -67,6 +67,7 @@ describe('getCategoryChanges', () => {
       hasTransactions: true,
       changes: [{ category: 'groceries', direction: 'up', amountCents: 5000 }],
       ratesApproximate: false,
+      unconvertedCount: 0,
     });
   });
 
@@ -163,5 +164,31 @@ describe('getCategoryChanges', () => {
       { category: 'housing', direction: 'up', amountCents: 110000 },
       { category: 'groceries', direction: 'up', amountCents: 5000 },
     ]);
+  });
+
+  it('leaves out the transactions of a currency the rate service does not know, and counts them', async () => {
+    const UNKNOWN = 'ZYE';
+    await prisma.transaction.createMany({
+      data: [
+        tx(userId, '2026-08-05', -10000, 'REWE Markt'),
+        tx(userId, '2026-09-10', -15000, 'REWE Markt'),
+        tx(userId, '2026-09-10', -900, 'Zara', UNKNOWN),
+      ],
+    });
+    const fetchRates: FetchRates = async (base, quote) => {
+      if (base === UNKNOWN || quote === UNKNOWN) throw new InvalidCurrencyError(`Unsupported currency: ${base}/${quote}`);
+      return [];
+    };
+
+    const result = await getCategoryChanges(userId, HOME, fetchRates);
+
+    expect(result.unconvertedCount).toBe(1);
+    expect(result.changes).toEqual([{ category: 'groceries', direction: 'up', amountCents: 5000 }]);
+  });
+
+  it('counts none for a user without transactions', async () => {
+    const result = await getCategoryChanges(userId, HOME, noRates);
+
+    expect(result.unconvertedCount).toBe(0);
   });
 });

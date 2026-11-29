@@ -121,6 +121,7 @@ describe('getMonthlyTransactions', () => {
       currency: 'EUR',
       ratesAvailable: true,
       ratesApproximate: false,
+      unconvertedCount: 0,
       transactions: [],
     });
   });
@@ -164,5 +165,47 @@ describe('getMonthlyTransactions', () => {
     };
 
     await expect(getMonthlyTransactions(userId, '2026-08', HOME, unknown)).rejects.toThrow(InvalidCurrencyError);
+  });
+
+  it('keeps a transaction of an unknown currency in the list, unconverted, and counts it', async () => {
+    const UNKNOWN = 'ZWC';
+    await prisma.transaction.createMany({
+      data: [tx(userId, '2026-08-01', -100, HOME), tx(userId, '2026-08-02', -200, UNKNOWN)],
+    });
+    const fetchRates: FetchRates = async (base, quote) => {
+      if (base === UNKNOWN || quote === UNKNOWN) throw new InvalidCurrencyError(`Unsupported currency: ${base}/${quote}`);
+      return [];
+    };
+
+    const result = await getMonthlyTransactions(userId, '2026-08', HOME, fetchRates);
+
+    expect(result.ratesAvailable).toBe(true);
+    expect(result.unconvertedCount).toBe(1);
+    expect(result.transactions.map((t) => [t.amountCents, t.currency, t.convertedAmountCents])).toEqual([
+      [-200, UNKNOWN, null],
+      [-100, HOME, -100],
+    ]);
+  });
+
+  it('counts none when the rate service is down, because the outage has its own flag', async () => {
+    await prisma.transaction.createMany({
+      data: [tx(userId, '2026-08-01', -100, FOREIGN), tx(userId, '2026-08-02', -200, HOME)],
+    });
+    const down: FetchRates = async () => {
+      throw new RateServiceError('down');
+    };
+
+    const result = await getMonthlyTransactions(userId, '2026-08', HOME, down);
+
+    expect(result.ratesAvailable).toBe(false);
+    expect(result.unconvertedCount).toBe(0);
+  });
+
+  it('counts none when every currency can be converted', async () => {
+    await prisma.transaction.createMany({ data: [tx(userId, '2026-08-01', -100, HOME)] });
+
+    const result = await getMonthlyTransactions(userId, '2026-08', HOME, fakeApi({}).fetchRates);
+
+    expect(result.unconvertedCount).toBe(0);
   });
 });

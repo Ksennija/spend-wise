@@ -1,7 +1,7 @@
 import { prisma } from '../db/client.js';
 import { pool } from '../db/pool.js';
 import { createUser, findUserByEmail } from '../db/userRepository.js';
-import { RateServiceError } from './currencyConversionService.js';
+import { InvalidCurrencyError, RateServiceError } from './currencyConversionService.js';
 import type { FetchRates } from './frankfurterClient.js';
 import { getMonthlyComparison } from './monthlyComparisonService.js';
 
@@ -124,5 +124,30 @@ describe('getMonthlyComparison', () => {
     await expect(getMonthlyComparison(userId, '2026-08', HOME, fakeApi({}).fetchRates)).rejects.toThrow(
       RateServiceError,
     );
+  });
+
+  it('leaves out the transactions of a currency the rate service does not know, and counts them', async () => {
+    const UNKNOWN = 'ZYD';
+    await prisma.transaction.createMany({
+      data: [tx(userId, '2026-08-10', -5000, HOME), tx(userId, '2026-08-11', -700, UNKNOWN)],
+    });
+    const fetchRates: FetchRates = async (base, quote) => {
+      if (base === UNKNOWN || quote === UNKNOWN) throw new InvalidCurrencyError(`Unsupported currency: ${base}/${quote}`);
+      return [];
+    };
+
+    const result = await getMonthlyComparison(userId, '2026-08', HOME, fetchRates);
+
+    expect(result.unconvertedCount).toBe(1);
+    expect(result.current.spendingCents).toBe(5000);
+    expect(result.currency).toBe(HOME);
+  });
+
+  it('counts none when every currency can be converted', async () => {
+    await prisma.transaction.createMany({ data: [tx(userId, '2026-08-10', -5000, HOME)] });
+
+    const result = await getMonthlyComparison(userId, '2026-08', HOME, fakeApi({}).fetchRates);
+
+    expect(result.unconvertedCount).toBe(0);
   });
 });
