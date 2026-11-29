@@ -697,8 +697,8 @@
 **Preconditions:**
 
 - A user is logged in
-- The user has a transaction in a different currency in 2026-08
-- The rate service answers that the currency is not supported (422)
+- The user has a transaction in a different currency in 2026-08, and the rate service knows that currency
+- The rate service answers that the requested currency is not supported (422)
 
 **Test Data:**
 
@@ -712,6 +712,7 @@
 
 - Status 400 and `code` `invalid-currency`
 - A rate outage is not mistaken for this: see Test Case 29
+- A stored transaction in an unknown currency is not mistaken for this either: see Test Case 39
 
 **Priority:** Medium
 **Type:** Negative / API
@@ -981,3 +982,32 @@
 
 **Priority:** Low
 **Type:** Edge case / UI
+
+---
+
+# Test Case 39: A transaction in an unknown currency stays in the list
+
+**Preconditions:**
+
+- A user is logged in
+- The user has an EUR transaction of -10.00 and a transaction of -5.00 in the currency `EUX`, which the rate service does not know, both in 2026-08
+- The rate service answers 422 for `EUX` and knows EUR
+
+**Test Data:**
+
+- `GET /api/transactions?month=2026-08&currency=EUR`
+
+**Steps:**
+
+1. Send the request
+
+**Expected Result:**
+
+- Status 200, `ratesAvailable` is true and `unconvertedCount` is 1
+- Both transactions are listed, newest first, with their own `amountCents` and `currency`
+- The EUR transaction has `convertedAmountCents` -1000 and the `EUX` transaction has `null`
+- The user's requested currency is not rejected because of the stored one
+- With `?currency=ZZZ` (a requested currency the service does not know) the answer is still 400 `invalid-currency`
+
+**Priority:** High
+**Type:** Negative / API

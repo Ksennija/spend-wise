@@ -27,7 +27,7 @@ Requires a logged-in user.
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------- |
 | Not logged in                                                                                                                               | 401    | `unauthenticated`   |
 | `month` is not `YYYY-MM` with a real month                                                                                                  | 400    | `invalid-month`     |
-| `currency` is not three letters, or the rate service does not support a currency involved                                                   | 400    | `invalid-currency`  |
+| `currency` is not three letters, or the rate service does not support the requested currency                                                 | 400    | `invalid-currency`  |
 | Exchange rates could not be obtained, and no older stored rate can stand in for the missing day (see `currencyConversionSpec.md`, Fallback) | 502    | `rates-unavailable` |
 | Success, including months with no transactions                                                                                              | 200    | `comparison`        |
 | Unexpected failure                                                                                                                          | 500    | `server-error`      |
@@ -53,11 +53,14 @@ Success body:
     "spendingPercent": 130,
     "incomePercent": 1
   },
-  "ratesApproximate": false
+  "ratesApproximate": false,
+  "unconvertedCount": 0
 }
 ```
 
 `ratesApproximate` is `true` when at least one day used an older stored rate because the rate API had none. The page then shows "Some amounts use an older exchange rate because current rates are unavailable." Otherwise it is `false`.
+
+`unconvertedCount` is how many transactions, in the two months of the comparison, were left out of the totals because the rate service does not support their own currency (see `currencyConversionSpec.md`, Converting a list of rows). It is `0` when everything could be converted. Such transactions no longer make the request fail. Only an unknown *requested* currency does (400).
 
 ## Calculation
 
@@ -87,7 +90,9 @@ Reads the user's transactions and the `ExchangeRate` cache. Writes nothing excep
 - Not logged in returns 401
 - With the rate API down and yesterday's rate stored, a foreign-currency transaction dated today is converted at yesterday's rate and `ratesApproximate` is `true`
 - When every rate is exact, or every transaction is in the reporting currency, `ratesApproximate` is `false`
-- If any rate is unavailable the request fails with 502. Totals that leave out some transactions are never returned
+- If any rate is unavailable the request fails with 502. Totals that leave out some transactions because of an outage are never returned
+- A transaction in a currency the rate service does not support is left out of the totals and counted in `unconvertedCount`. The request still answers 200, the other transactions are converted, and the user's chosen currency is not rejected because of it
+- An unknown *requested* currency still answers 400 `invalid-currency`, even when the user has transactions in other currencies
 
 ## Out of scope
 
@@ -106,7 +111,7 @@ Reads the user's transactions and the `ExchangeRate` cache. Writes nothing excep
 ## Open questions
 
 - The home currency is guessed from the data. It can flip if a user's most common currency changes between months, which changes every total. A stored user setting would fix this
-- A transaction in a currency the rate service does not support makes the whole comparison fail with `invalid-currency`. Should such transactions be left out and listed in the response instead?
+- A transaction in a currency the rate service does not support is left out of the totals and counted in `unconvertedCount` (decided). Which transactions they are is not listed in this response; the Transactions page shows them
 - A foreign-currency transaction dated today causes one rate API request on every call, because today's rate is not cached
 - Refunds are found by words and merchant rules, so a refund without a refund word and from an unknown merchant still counts as income and inflates it
 - Spending is negative when the refunds of a month are higher than its purchases. Should it be shown as 0 instead?

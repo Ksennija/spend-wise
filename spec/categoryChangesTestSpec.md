@@ -759,3 +759,30 @@
 
 **Priority:** Low
 **Type:** Functional
+
+---
+
+# Test Case 31: A transaction in an unknown currency is left out and counted
+
+**Preconditions:**
+
+- Same as Test Case 1
+- The user also has a transaction of -9.00 in the latest month in the currency `EUX`, which the rate service does not know
+
+**Test Data:**
+
+- `GET /api/category-changes`
+
+**Steps:**
+
+1. Send the request
+
+**Expected Result:**
+
+- Status 200 (not 400)
+- The `EUX` transaction is left out of the changes, and `unconvertedCount` is 1
+- The other transactions are compared and converted as usual
+- A user without transactions, and a user whose currencies can all be converted, get `unconvertedCount` 0
+
+**Priority:** High
+**Type:** Negative / API
