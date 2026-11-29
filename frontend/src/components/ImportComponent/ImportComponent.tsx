@@ -8,6 +8,10 @@ const NO_FILE_RESULT: ImportResult = {
   message: 'Upload a CSV file',
 };
 
+// A file can have thousands of rejected rows (a wrong number format rejects every row). Only the
+// first ones are listed, so the dialog stays readable and light. The summary above has the total.
+const MAX_REJECTED_SHOWN = 20;
+
 // onImported is called after every successful import, so the page behind can show the new data.
 type ImportComponentProps = { onImported?: () => void };
 
@@ -63,11 +67,17 @@ export default function ImportComponent({ onImported }: ImportComponentProps) {
           </p>
           {result.rejected.length > 0 && (
             <ul className={styles.rejected}>
-              {result.rejected.map(({ row, reason }) => (
+              {result.rejected.slice(0, MAX_REJECTED_SHOWN).map(({ row, reason }) => (
                 <li key={row}>
                   Row {row}: {reason.replace(/-/g, ' ')}
                 </li>
               ))}
+              {result.rejected.length > MAX_REJECTED_SHOWN && (
+                <li className={styles.more}>
+                  and {result.rejected.length - MAX_REJECTED_SHOWN} more{' '}
+                  {result.rejected.length - MAX_REJECTED_SHOWN === 1 ? 'row' : 'rows'}
+                </li>
+              )}
             </ul>
           )}
         </>

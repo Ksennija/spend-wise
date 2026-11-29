@@ -162,4 +162,57 @@ describe("ImportComponent", () => {
 
     expect(onImported).not.toHaveBeenCalled();
   });
+
+  describe("a long list of rejected rows", () => {
+    // Rows 2 to count + 1, as a real file has the header in row 1.
+    const rejectedRows = (count: number) =>
+      Array.from({ length: count }, (_, index) => ({ row: index + 2, reason: "invalid-amount" }));
+
+    async function importWithRejected(count: number) {
+      mockFetchResponse(200, { code: "imported", imported: 0, duplicates: 0, rejected: rejectedRows(count) });
+      render(<ImportComponent />);
+      await chooseAndImport();
+      await screen.findByRole("status");
+    }
+
+    const items = () => within(screen.getByRole("list")).getAllByRole("listitem");
+
+    it("lists all of them when there are 20, with no line about more", async () => {
+      await importWithRejected(20);
+
+      expect(items()).toHaveLength(20);
+      expect(screen.queryByText(/more row/)).toBeNull();
+    });
+
+    it("lists the first 20 and says that 1 more is not listed, in the singular", async () => {
+      await importWithRejected(21);
+
+      expect(items()).toHaveLength(21);
+      expect(items()[19]!.textContent).toBe("Row 21: invalid amount");
+      expect(items()[20]!.textContent).toBe("and 1 more row");
+    });
+
+    it("lists the first 20 and says how many more are not listed, in the plural", async () => {
+      await importWithRejected(25);
+
+      const texts = items().map((item) => item.textContent);
+      expect(texts).toHaveLength(21);
+      expect(texts[0]).toBe("Row 2: invalid amount");
+      expect(texts[19]).toBe("Row 21: invalid amount");
+      expect(texts[20]).toBe("and 5 more rows");
+    });
+
+    it("keeps the total in the summary, which counts every rejected row", async () => {
+      await importWithRejected(25);
+
+      expect(screen.getByRole("status").textContent).toBe("0 imported, 0 duplicates skipped, 25 rows rejected");
+    });
+
+    it("puts only 21 lines on the page for a file where every row was rejected", async () => {
+      await importWithRejected(5000);
+
+      expect(items()).toHaveLength(21);
+      expect(items()[20]!.textContent).toBe("and 4980 more rows");
+    });
+  });
 });
