@@ -10,6 +10,7 @@ import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
 import StatCard, { type Tone } from "../components/StatCard/StatCard";
+import StatGrid from "../components/StatGrid/StatGrid";
 import TransactionList from "../components/TransactionList/TransactionList";
 import {
   useMonthNavigation,
@@ -192,7 +193,7 @@ export default function OverviewPage() {
 
       {view.status === "ready" && !noTransactions && (
         <>
-          <div className={styles.grid}>
+          <StatGrid>
             <StatCard
               label="Total income"
               value={formatMoney(
@@ -234,7 +235,7 @@ export default function OverviewPage() {
                 true
               )}
             />
-          </div>
+          </StatGrid>
 
           <Card
             as="article"
