@@ -1,9 +1,8 @@
 import bcrypt from 'bcrypt';
 import { Router } from 'express';
 import { normalizeEmail } from '../domain/auth/normalizeEmail.js';
+import { BCRYPT_SALT_ROUNDS } from '../domain/auth/passwordHashing.js';
 import { findUserByEmail } from '../db/userRepository.js';
-
-const BCRYPT_SALT_ROUNDS = 10;
 
 // Compared against when the email is unknown, so both failure paths take similar time.
 const DUMMY_PASSWORD_HASH = bcrypt.hashSync('dummy-password', BCRYPT_SALT_ROUNDS);

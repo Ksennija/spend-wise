@@ -47,3 +47,21 @@ describe("trustProxySetting", () => {
     expect(trustProxySetting("10.0.0.0/8")).toBe("10.0.0.0/8");
   });
 });
+
+describe("getStartupWarnings, the cost of hashing passwords", () => {
+  it("warns in production when BCRYPT_ROUNDS is below the default", () => {
+    const warnings = getStartupWarnings({ NODE_ENV: "production", TRUST_PROXY: "1", BCRYPT_ROUNDS: "4" });
+
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0]).toContain("BCRYPT_ROUNDS is 4");
+    expect(warnings[0]).toContain("Unset BCRYPT_ROUNDS in production");
+  });
+
+  it.each([[undefined], ["10"], ["12"]])("does not warn in production when BCRYPT_ROUNDS is %p", (value) => {
+    expect(getStartupWarnings({ NODE_ENV: "production", TRUST_PROXY: "1", BCRYPT_ROUNDS: value })).toEqual([]);
+  });
+
+  it("does not warn outside production, where the tests set 4", () => {
+    expect(getStartupWarnings({ NODE_ENV: "test", BCRYPT_ROUNDS: "4" })).toEqual([]);
+  });
+});
