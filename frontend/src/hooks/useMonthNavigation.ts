@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 export type MonthResult<T> = { ok: true; data: T } | { ok: false; code: string; message: string };
 
@@ -17,8 +17,15 @@ export function useMonthNavigation<T extends { month: string }>(
   const [latestMonth, setLatestMonth] = useState<string | null>(null);
   const latestRequest = useRef(0);
 
-  async function run(month: string | undefined, request: number) {
-    const result = await fetchMonth(month);
+  // The newest fetchMonth is kept in a ref, so run does not change on every render and the first
+  // request below can run once.
+  const latestFetch = useRef(fetchMonth);
+  useEffect(() => {
+    latestFetch.current = fetchMonth;
+  });
+
+  const run = useCallback(async (month: string | undefined, request: number) => {
+    const result = await latestFetch.current(month);
     if (request !== latestRequest.current) return; // a newer request replaced this one
 
     if (!result.ok) {
@@ -27,7 +34,7 @@ export function useMonthNavigation<T extends { month: string }>(
     }
     if (month === undefined) setLatestMonth(result.data.month);
     setView({ status: 'ready', data: result.data });
-  }
+  }, []);
 
   function load(month?: string) {
     const request = ++latestRequest.current;
@@ -42,7 +49,7 @@ export function useMonthNavigation<T extends { month: string }>(
   // The view starts as "loading", so the first request needs no state change before it.
   useEffect(() => {
     void run(undefined, ++latestRequest.current);
-  }, []);
+  }, [run]);
 
   return { view, requested, latestMonth, load };
 }
