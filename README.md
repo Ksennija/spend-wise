@@ -81,7 +81,10 @@ Endpoints, all under `/api` and all except register and login need a session:
 
 `pnpm check:deps` fails when a layer imports the wrong neighbour, for example `domain/` importing `db/`, a route using Prisma directly, or the frontend importing backend code. The rules are in `.dependency-cruiser.cjs`.
 
-The specs in `spec/` describe each feature and its test cases.
+## Tickets and specs
+
+- **Tickets:** the feature tickets, the improvement and bug-fix tickets, are GitHub Issues: <https://github.com/Ksennija/spend-wise/issues>. The 11 features and sub-features are done, so their issues are under the **Closed** filter (the issues list shows **Open** by default).
+- **Specs:** the specs in `spec/` describe each feature and its test cases.
 
 ## Before you start
 
