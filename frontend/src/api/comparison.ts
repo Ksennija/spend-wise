@@ -11,7 +11,7 @@ export type Change = Totals & {
 };
 
 // The category with the most spending in the month and its share of all spending (8.4 means 8.4%).
-export type LargestCategory = { category: string; spendingCents: number; percent: number };
+export type CategorySpending = { category: string; spendingCents: number; percent: number };
 
 export type Comparison = {
   month: string; // YYYY-MM
@@ -20,7 +20,8 @@ export type Comparison = {
   current: Totals;
   previous: Totals;
   change: Change; // current minus previous
-  largestCategory: LargestCategory | null; // null when the month has no spending
+  largestCategory: CategorySpending | null; // null when the month has no spending
+  categories: CategorySpending[]; // every category with spending, largest first; empty without spending
   ratesApproximate: boolean; // some amounts use an older exchange rate
   unconvertedCount: number; // transactions left out because their currency cannot be converted
 };
@@ -51,8 +52,8 @@ function toPercent(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
 }
 
-function toLargestCategory(value: unknown): LargestCategory | null {
-  const largest = value as LargestCategory | null;
+function toCategorySpending(value: unknown): CategorySpending | null {
+  const largest = value as CategorySpending | null;
   if (
     typeof largest?.category !== 'string' ||
     typeof largest?.spendingCents !== 'number' ||
@@ -61,6 +62,14 @@ function toLargestCategory(value: unknown): LargestCategory | null {
     return null;
   }
   return { category: largest.category, spendingCents: largest.spendingCents, percent: largest.percent };
+}
+
+function toCategories(value: unknown): CategorySpending[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    const category = toCategorySpending(item);
+    return category ? [category] : [];
+  });
 }
 
 function toChange(value: unknown): Change | null {
@@ -108,7 +117,8 @@ export async function getComparison(month?: string, currency?: string): Promise<
           current,
           previous,
           change,
-          largestCategory: toLargestCategory(body.largestCategory),
+          largestCategory: toCategorySpending(body.largestCategory),
+          categories: toCategories(body.categories),
           ratesApproximate: body.ratesApproximate === true,
           unconvertedCount: toUnconvertedCount(body.unconvertedCount),
         },

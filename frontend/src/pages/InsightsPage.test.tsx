@@ -21,7 +21,15 @@ const COMPARISON = {
       spendingPercent: 8.4,
       incomePercent: 0,
     },
-    largestCategory: { category: "housing", spendingCents: 85000, percent: 46.1 },
+    largestCategory: {
+      category: "housing",
+      spendingCents: 85000,
+      percent: 46.1,
+    },
+    categories: [
+      { category: "housing", spendingCents: 85000, percent: 46.1 },
+      { category: "groceries", spendingCents: 30000, percent: 16.3 },
+    ],
     ratesApproximate: false,
     unconvertedCount: 0,
   },
@@ -32,7 +40,7 @@ const COMPARISON = {
 // returned mock, so the tests of the category changes keep counting only their own requests.
 function mockApi(
   routes: Record<string, { status: number; body: unknown }[]>,
-  comparison: { status: number; body: unknown } = COMPARISON
+  comparison: { status: number; body: unknown } = COMPARISON,
 ) {
   const fetchMock = jest.fn(async (url: string) => {
     const response = routes[url]?.shift();
@@ -101,11 +109,11 @@ describe("InsightsPage", () => {
     render(<InsightsPage />);
 
     expect(
-      await screen.findByText("No transactions yet this month.")
+      await screen.findByText("No transactions yet this month."),
     ).not.toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
     expect(
-      screen.queryByRole("heading", { name: /changed this month/ })
+      screen.queryByRole("heading", { name: /changed this month/ }),
     ).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
@@ -119,7 +127,7 @@ describe("InsightsPage", () => {
     expect(
       await screen.findByRole("heading", {
         name: "🔎 2 things changed this month",
-      })
+      }),
     ).not.toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByRole("cell", { name: "Shopping" })).not.toBeNull();
@@ -133,10 +141,10 @@ describe("InsightsPage", () => {
     render(<InsightsPage />);
 
     expect(
-      screen.getByRole("heading", { level: 1, name: "Insights" })
+      screen.getByRole("heading", { level: 1, name: "Insights" }),
     ).not.toBeNull();
     expect(
-      screen.getByText("What changed in your spending this month")
+      screen.getByText("What changed in your spending this month"),
     ).not.toBeNull();
     expect(screen.queryByText("September 2026")).toBeNull();
     expect(await screen.findByText("September 2026")).not.toBeNull();
@@ -176,7 +184,7 @@ describe("InsightsPage", () => {
     render(<InsightsPage />);
 
     expect((await screen.findByRole("note")).textContent).toBe(
-      "1 transaction in a currency we can't convert is not included."
+      "1 transaction in a currency we can't convert is not included.",
     );
     expect(screen.getByRole("table")).not.toBeNull();
   });
@@ -191,7 +199,7 @@ describe("InsightsPage", () => {
     render(<InsightsPage />);
 
     expect((await screen.findByRole("note")).textContent).toBe(
-      "3 transactions in currencies we can't convert are not included."
+      "3 transactions in currencies we can't convert are not included.",
     );
   });
 
@@ -225,7 +233,7 @@ describe("InsightsPage", () => {
       [
         "Some amounts use an older exchange rate because current rates are unavailable.",
         "2 transactions in currencies we can't convert are not included.",
-      ]
+      ],
     );
   });
 
@@ -239,12 +247,12 @@ describe("InsightsPage", () => {
     render(<InsightsPage />);
 
     expect((await screen.findByRole("note")).textContent).toMatch(
-      /1 transaction/
+      /1 transaction/,
     );
     expect(
       screen.getByText(
-        "No spending changes compared to the same days last month."
-      )
+        "No spending changes compared to the same days last month.",
+      ),
     ).not.toBeNull();
   });
 
@@ -258,7 +266,7 @@ describe("InsightsPage", () => {
     render(<InsightsPage />);
 
     expect((await screen.findByRole("note")).textContent).toBe(
-      "Some amounts use an older exchange rate because current rates are unavailable."
+      "Some amounts use an older exchange rate because current rates are unavailable.",
     );
     expect(screen.getByRole("table")).not.toBeNull();
   });
@@ -270,12 +278,12 @@ describe("InsightsPage", () => {
 
     expect(
       await screen.findByText(
-        "No spending changes compared to the same days last month."
-      )
+        "No spending changes compared to the same days last month.",
+      ),
     ).not.toBeNull();
     expect(screen.queryByRole("table")).toBeNull();
     expect(
-      screen.queryByRole("heading", { name: /changed this month/ })
+      screen.queryByRole("heading", { name: /changed this month/ }),
     ).toBeNull();
   });
 
@@ -293,14 +301,14 @@ describe("InsightsPage", () => {
     render(<InsightsPage />);
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Something went wrong"
+      "Something went wrong",
     );
     await userEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(
       await screen.findByRole("heading", {
         name: "🔎 2 things changed this month",
-      })
+      }),
     ).not.toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -322,7 +330,7 @@ describe("InsightsPage", () => {
     render(<InsightsPage />);
 
     expect((await screen.findByRole("alert")).textContent).toBe(
-      "Exchange rates are currently unavailable. Try again in a moment."
+      "Exchange rates are currently unavailable. Try again in a moment.",
     );
   });
 
@@ -355,7 +363,7 @@ describe("InsightsPage", () => {
             spendingPercent: null,
           },
         },
-      }
+      },
     );
 
     render(<InsightsPage />);
@@ -385,7 +393,7 @@ describe("InsightsPage", () => {
       {
         status: 200,
         body: { ...COMPARISON.body, largestCategory: null },
-      }
+      },
     );
 
     render(<InsightsPage />);
@@ -396,6 +404,18 @@ describe("InsightsPage", () => {
     expect(largest.textContent).toContain("—");
     expect(largest.textContent).toContain("no spending this month");
     expect(screen.getAllByRole("article")).toHaveLength(3);
+  });
+
+  it("shows where the money goes under the cards", async () => {
+    mockApi({ "/api/category-changes": [WITH_CHANGES] });
+
+    render(<InsightsPage />);
+
+    const card = await screen.findByRole("region", {
+      name: "Where your money goes",
+    });
+    expect(card.textContent).toContain("Housing46%");
+    expect(card.textContent).toContain("Groceries16%");
   });
 
   it("has no summary cards when the user has no transactions", async () => {
@@ -413,13 +433,15 @@ describe("InsightsPage", () => {
       {
         status: 500,
         body: { code: "server-error", message: "Something went wrong" },
-      }
+      },
     );
 
     render(<InsightsPage />);
 
     expect(
-      await screen.findByText("The summary for this month could not be loaded.")
+      await screen.findByText(
+        "The summary for this month could not be loaded.",
+      ),
     ).not.toBeNull();
     expect(screen.getByRole("table")).not.toBeNull();
     expect(screen.queryByRole("article")).toBeNull();
@@ -445,7 +467,7 @@ describe("InsightsPage", () => {
         <CurrencyProvider>
           <CurrencyProbe />
           <InsightsPage />
-        </CurrencyProvider>
+        </CurrencyProvider>,
       );
     }
 
@@ -468,7 +490,7 @@ describe("InsightsPage", () => {
 
       expect(urls(fetchMock)).toEqual(["/api/category-changes"]);
       await waitFor(() =>
-        expect(screen.getByTestId("current").textContent).toBe("EUR")
+        expect(screen.getByTestId("current").textContent).toBe("EUR"),
       );
       expect(screen.getByTestId("selected").textContent).toBe("none");
     });
@@ -482,11 +504,11 @@ describe("InsightsPage", () => {
       renderWithCurrency();
 
       expect(
-        await screen.findByRole("cell", { name: "Increase $60" })
+        await screen.findByRole("cell", { name: "Increase $60" }),
       ).not.toBeNull();
       expect(urls(fetchMock)).toEqual(["/api/category-changes?currency=USD"]);
       await waitFor(() =>
-        expect(screen.getByTestId("current").textContent).toBe("USD")
+        expect(screen.getByTestId("current").textContent).toBe("USD"),
       );
     });
 
@@ -501,7 +523,7 @@ describe("InsightsPage", () => {
       await userEvent.click(screen.getByRole("button", { name: "Pick GBP" }));
 
       expect(
-        await screen.findByRole("cell", { name: "Increase £60" })
+        await screen.findByRole("cell", { name: "Increase £60" }),
       ).not.toBeNull();
       expect(urls(fetchMock)).toEqual([
         "/api/category-changes",
@@ -535,7 +557,7 @@ describe("InsightsPage", () => {
       expect(screen.queryByRole("cell", { name: "Increase €60" })).toBeNull();
       release(undefined);
       expect(
-        await screen.findByRole("cell", { name: "Increase £60" })
+        await screen.findByRole("cell", { name: "Increase £60" }),
       ).not.toBeNull();
     });
 
@@ -574,7 +596,7 @@ describe("InsightsPage", () => {
       renderWithCurrency();
 
       expect(
-        await screen.findByRole("cell", { name: "Increase €60" })
+        await screen.findByRole("cell", { name: "Increase €60" }),
       ).not.toBeNull();
       expect(screen.queryByRole("alert")).toBeNull();
       expect(urls(fetchMock)).toEqual([
@@ -598,7 +620,7 @@ describe("InsightsPage", () => {
       renderWithCurrency();
 
       expect((await screen.findByRole("alert")).textContent).toBe(
-        "Unsupported currency"
+        "Unsupported currency",
       );
       expect(urls(fetchMock)).toHaveLength(1);
     });
@@ -620,7 +642,7 @@ describe("InsightsPage", () => {
       await userEvent.click(screen.getByRole("button", { name: /retry/i }));
 
       expect(
-        await screen.findByRole("cell", { name: "Increase $60" })
+        await screen.findByRole("cell", { name: "Increase $60" }),
       ).not.toBeNull();
       expect(urls(fetchMock)).toEqual([
         "/api/category-changes?currency=USD",
