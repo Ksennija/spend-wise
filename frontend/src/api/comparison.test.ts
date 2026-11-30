@@ -33,6 +33,26 @@ describe("getComparison", () => {
     jest.restoreAllMocks();
   });
 
+  it("returns the largest category, and null when the server sends none or a broken one", async () => {
+    mockFetchResponse(200, {
+      ...BODY,
+      largestCategory: { category: "housing", spendingCents: 85000, percent: 46 },
+    });
+    const withCategory = await getComparison();
+    mockFetchResponse(200, { ...BODY, largestCategory: null });
+    const withNull = await getComparison();
+    mockFetchResponse(200, { ...BODY, largestCategory: { category: "housing" } });
+    const broken = await getComparison();
+
+    expect(withCategory.ok && withCategory.comparison.largestCategory).toEqual({
+      category: "housing",
+      spendingCents: 85000,
+      percent: 46,
+    });
+    expect(withNull.ok && withNull.comparison.largestCategory).toBeNull();
+    expect(broken.ok && broken.comparison.largestCategory).toBeNull();
+  });
+
   it("requests /api/comparison without a month, so the server picks the latest month", async () => {
     const fetchMock = mockFetchResponse(200, BODY);
 
@@ -103,6 +123,7 @@ describe("getComparison", () => {
           spendingPercent: 14.3,
           incomePercent: 3.2,
         },
+        largestCategory: null,
         ratesApproximate: false,
         unconvertedCount: 0,
       },

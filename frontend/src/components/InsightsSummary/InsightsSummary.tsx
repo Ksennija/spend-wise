@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getComparison, type Comparison } from "../../api/comparison";
 import { changeTone, formatChange, isEmpty } from "../../lib/comparisonFormat";
+import { categoryLabel } from "../../lib/categories";
 import { formatMoney } from "../../lib/money";
 import { formatMonthName } from "../../lib/months";
 import Message from "../Message/Message";
@@ -76,6 +77,9 @@ export default function InsightsSummary({
     )} ${spendingChange > 0 ? "more" : "less"}`;
   }
 
+  // The card stays when there is no spending, so the row keeps the three cards of the design.
+  const { largestCategory } = comparison;
+
   return (
     <StatGrid className={styles.grid}>
       <StatCard
@@ -89,6 +93,18 @@ export default function InsightsSummary({
         value={formatPercent(comparison.change.spendingPercent)}
         valueTone={noPrevious ? undefined : tone}
         change={moreOrLess}
+      />
+      <StatCard
+        label="Largest category"
+        value={largestCategory ? categoryLabel(largestCategory.category) : "—"}
+        change={
+          largestCategory
+            ? `${formatMoney(
+                largestCategory.spendingCents,
+                comparison.currency
+              )} · ${largestCategory.percent.toFixed(0)}% of spending`
+            : "no spending this month"
+        }
       />
     </StatGrid>
   );

@@ -10,6 +10,9 @@ export type Change = Totals & {
   incomePercent: number | null;
 };
 
+// The category with the most spending in the month and its share of all spending (8.4 means 8.4%).
+export type LargestCategory = { category: string; spendingCents: number; percent: number };
+
 export type Comparison = {
   month: string; // YYYY-MM
   previousMonth: string; // YYYY-MM
@@ -17,6 +20,7 @@ export type Comparison = {
   current: Totals;
   previous: Totals;
   change: Change; // current minus previous
+  largestCategory: LargestCategory | null; // null when the month has no spending
   ratesApproximate: boolean; // some amounts use an older exchange rate
   unconvertedCount: number; // transactions left out because their currency cannot be converted
 };
@@ -45,6 +49,18 @@ function toTotals(value: unknown): Totals | null {
 
 function toPercent(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? value : null;
+}
+
+function toLargestCategory(value: unknown): LargestCategory | null {
+  const largest = value as LargestCategory | null;
+  if (
+    typeof largest?.category !== 'string' ||
+    typeof largest?.spendingCents !== 'number' ||
+    typeof largest?.percent !== 'number'
+  ) {
+    return null;
+  }
+  return { category: largest.category, spendingCents: largest.spendingCents, percent: largest.percent };
 }
 
 function toChange(value: unknown): Change | null {
@@ -92,6 +108,7 @@ export async function getComparison(month?: string, currency?: string): Promise<
           current,
           previous,
           change,
+          largestCategory: toLargestCategory(body.largestCategory),
           ratesApproximate: body.ratesApproximate === true,
           unconvertedCount: toUnconvertedCount(body.unconvertedCount),
         },

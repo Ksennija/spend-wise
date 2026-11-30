@@ -21,6 +21,7 @@ const COMPARISON = {
       spendingPercent: 8.4,
       incomePercent: 0,
     },
+    largestCategory: { category: "housing", spendingCents: 85000, percent: 46.1 },
     ratesApproximate: false,
     unconvertedCount: 0,
   },
@@ -364,6 +365,37 @@ describe("InsightsPage", () => {
     });
     expect(change.textContent).toContain("—");
     expect(change.textContent).toContain("no transactions in August");
+  });
+
+  it("shows the largest category with its amount and share of spending", async () => {
+    mockApi({ "/api/category-changes": [WITH_CHANGES] });
+
+    render(<InsightsPage />);
+
+    const largest = await screen.findByRole("article", {
+      name: "Largest category",
+    });
+    expect(largest.textContent).toContain("Housing");
+    expect(largest.textContent).toContain("€850.00 · 46% of spending");
+  });
+
+  it("keeps the Largest category card, empty, when the month has no spending", async () => {
+    mockApi(
+      { "/api/category-changes": [WITH_CHANGES] },
+      {
+        status: 200,
+        body: { ...COMPARISON.body, largestCategory: null },
+      }
+    );
+
+    render(<InsightsPage />);
+
+    const largest = await screen.findByRole("article", {
+      name: "Largest category",
+    });
+    expect(largest.textContent).toContain("—");
+    expect(largest.textContent).toContain("no spending this month");
+    expect(screen.getAllByRole("article")).toHaveLength(3);
   });
 
   it("has no summary cards when the user has no transactions", async () => {
