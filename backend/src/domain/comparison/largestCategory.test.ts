@@ -1,4 +1,4 @@
-import { largestCategory } from './largestCategory.js';
+import { categoryBreakdown, largestCategory } from './largestCategory.js';
 
 describe('largestCategory', () => {
   it('returns the category with the most spending and its share of all spending', () => {
@@ -45,5 +45,29 @@ describe('largestCategory', () => {
     expect(largestCategory([])).toBeNull();
     expect(largestCategory([{ category: 'income', amountCents: 1000 }])).toBeNull();
     expect(largestCategory([{ category: 'shopping', amountCents: 500 }])).toBeNull();
+  });
+});
+
+describe('categoryBreakdown', () => {
+  it('lists every category with spending, largest first, with its share', () => {
+    expect(
+      categoryBreakdown([
+        { category: 'income', amountCents: 300000 },
+        { category: 'groceries', amountCents: -2000 },
+        { category: 'housing', amountCents: -6000 },
+        { category: 'shopping', amountCents: -2000 },
+        { category: 'fees', amountCents: -500 },
+        { category: 'fees', amountCents: 500 },
+      ]),
+    ).toEqual([
+      { category: 'housing', spendingCents: 6000, percent: 60 },
+      { category: 'groceries', spendingCents: 2000, percent: 20 },
+      { category: 'shopping', spendingCents: 2000, percent: 20 },
+    ]);
+  });
+
+  it('is empty when there is no spending', () => {
+    expect(categoryBreakdown([])).toEqual([]);
+    expect(categoryBreakdown([{ category: 'shopping', amountCents: 500 }])).toEqual([]);
   });
 });

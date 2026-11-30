@@ -164,6 +164,10 @@ describe('getMonthlyComparison', () => {
     const result = await getMonthlyComparison(userId, '2026-08', HOME, fakeApi({}).fetchRates);
 
     expect(result.largestCategory).toEqual({ category: 'housing', spendingCents: 8000, percent: 80 });
+    expect(result.categories).toEqual([
+      { category: 'housing', spendingCents: 8000, percent: 80 },
+      { category: 'groceries', spendingCents: 2000, percent: 20 },
+    ]);
   });
 
   it('has no largest category in a month without spending', async () => {
@@ -172,5 +176,6 @@ describe('getMonthlyComparison', () => {
     const result = await getMonthlyComparison(userId, '2026-08', HOME, fakeApi({}).fetchRates);
 
     expect(result.largestCategory).toBeNull();
+    expect(result.categories).toEqual([]);
   });
 });
