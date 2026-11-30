@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { getComparison, type Comparison, type Totals } from "../api/comparison";
+import { getComparison, type Comparison } from "../api/comparison";
 import Card from "../components/Card/Card";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import ImportDialog from "../components/ImportDialog/ImportDialog";
@@ -9,7 +9,7 @@ import Message from "../components/Message/Message";
 import MonthNav from "../components/MonthNav/MonthNav";
 import PageHeader from "../components/PageHeader/PageHeader";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
-import StatCard, { type Tone } from "../components/StatCard/StatCard";
+import StatCard from "../components/StatCard/StatCard";
 import StatGrid from "../components/StatGrid/StatGrid";
 import TransactionList from "../components/TransactionList/TransactionList";
 import {
@@ -19,6 +19,7 @@ import {
 import { useCurrency } from "../hooks/useCurrency";
 import { useCurrencySync } from "../hooks/useCurrencySync";
 import { useRecentTransactions } from "../hooks/useRecentTransactions";
+import { changeTone, formatChange, isEmpty } from "../lib/comparisonFormat";
 import { formatMoney } from "../lib/money";
 import { formatMonthName } from "../lib/months";
 import styles from "./OverviewPage.module.scss";
@@ -28,21 +29,6 @@ const RATES_UNAVAILABLE_MESSAGE =
 
 function cx(...names: Array<string | false | undefined>) {
   return names.filter(Boolean).join(" ");
-}
-
-function isEmpty(totals: Totals): boolean {
-  return totals.incomeCents === 0 && totals.spendingCents === 0;
-}
-
-function formatChange(changeCents: number, comparison: Comparison): string {
-  const previousName = formatMonthName(comparison.previousMonth);
-  if (isEmpty(comparison.previous)) return `no transactions in ${previousName}`;
-  if (changeCents === 0) return `no change vs ${previousName}`;
-  const arrow = changeCents > 0 ? "↑" : "↓";
-  return `${arrow} ${formatMoney(
-    Math.abs(changeCents),
-    comparison.currency
-  )} vs ${previousName}`;
 }
 
 // The percent comes from the server, rounded to one decimal. It is null when the previous month
@@ -69,17 +55,6 @@ function describeSpendingChange(comparison: Comparison): string | null {
   return `Your spending is ${Math.abs(percent).toFixed(
     1
   )}% ${direction} than last month.`;
-}
-
-// Green for good news, red for bad news. Nothing when the value did not move or there is no
-// previous month to compare with. The arrow and the words carry the meaning too.
-function changeTone(
-  change: number, // only the sign matters: cents or percent
-  comparison: Comparison,
-  higherIsBetter: boolean
-): Tone | undefined {
-  if (change === 0 || isEmpty(comparison.previous)) return undefined;
-  return change > 0 === higherIsBetter ? "good" : "bad";
 }
 
 async function fetchComparison(

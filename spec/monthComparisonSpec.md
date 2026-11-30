@@ -116,3 +116,7 @@ Reads the user's transactions and the `ExchangeRate` cache. Writes nothing excep
 - Refunds are found by words and merchant rules, so a refund without a refund word and from an unknown merchant still counts as income and inflates it
 - Spending is negative when the refunds of a month are higher than its purchases. Should it be shown as 0 instead?
 - Should the current month, which is still in progress, be compared with the full previous month or with the same days of it? Today it is the full month, so a half-finished month looks like a big drop
+
+## Insights page
+
+The Insights page shows two summary cards from this endpoint ("Spent this month" and the change against the previous month). They cover whole months, while the list of category changes on the same page compares the same days of last month, so the numbers can differ for a month in progress.
