@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
 import { getComparison, type Comparison } from "../../api/comparison";
 import { changeTone, formatChange, isEmpty } from "../../lib/comparisonFormat";
+import { categoryLabel } from "../../lib/categories";
 import { formatMoney } from "../../lib/money";
 import { formatMonthName } from "../../lib/months";
+import CategoryBars from "../CategoryBars/CategoryBars";
 import Message from "../Message/Message";
 import StatCard from "../StatCard/StatCard";
 import StatGrid from "../StatGrid/StatGrid";
@@ -24,7 +26,8 @@ function formatPercent(percent: number | null): string {
   return `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
 }
 
-// The two summary cards of frontend/design/insights.html that the comparison endpoint can fill.
+// The three summary cards and the "Where your money goes" card of frontend/design/insights.html.
+// All of them come from the comparison endpoint, so they share one request.
 // They show whole months, while the list of category changes compares the same days of last
 // month, so a month in progress can look different here. A failed request leaves the rest of
 // the page alone.
@@ -36,7 +39,7 @@ export default function InsightsSummary({
   // until its own answer arrives.
   const request = `${month}:${currency}`;
   const [answer, setAnswer] = useState<{ request: string; view: View } | null>(
-    null
+    null,
   );
   const view: View =
     answer?.request === request ? answer.view : { status: "loading" };
@@ -72,24 +75,50 @@ export default function InsightsSummary({
   if (!isEmpty(comparison.previous) && spendingChange !== 0) {
     moreOrLess = `${formatMoney(
       Math.abs(spendingChange),
-      comparison.currency
+      comparison.currency,
     )} ${spendingChange > 0 ? "more" : "less"}`;
   }
 
+  // The card stays when there is no spending, so the row keeps the three cards of the design.
+  const { largestCategory } = comparison;
+
   return (
-    <StatGrid className={styles.grid}>
-      <StatCard
-        label="Spent this month"
-        value={formatMoney(comparison.current.spendingCents, comparison.currency)}
-        change={formatChange(spendingChange, comparison)}
-        changeTone={tone}
+    <>
+      <StatGrid>
+        <StatCard
+          label="Spent this month"
+          value={formatMoney(
+            comparison.current.spendingCents,
+            comparison.currency,
+          )}
+          change={formatChange(spendingChange, comparison)}
+          changeTone={tone}
+        />
+        <StatCard
+          label={`Change vs. ${previousName}`}
+          value={formatPercent(comparison.change.spendingPercent)}
+          valueTone={noPrevious ? undefined : tone}
+          change={moreOrLess}
+        />
+        <StatCard
+          label="Largest category"
+          value={
+            largestCategory ? categoryLabel(largestCategory.category) : "—"
+          }
+          change={
+            largestCategory
+              ? `${formatMoney(
+                  largestCategory.spendingCents,
+                  comparison.currency,
+                )} · ${largestCategory.percent.toFixed(0)}% of spending`
+              : "no spending this month"
+          }
+        />
+      </StatGrid>
+      <CategoryBars
+        categories={comparison.categories}
+        className={styles.bars}
       />
-      <StatCard
-        label={`Change vs. ${previousName}`}
-        value={formatPercent(comparison.change.spendingPercent)}
-        valueTone={noPrevious ? undefined : tone}
-        change={moreOrLess}
-      />
-    </StatGrid>
+    </>
   );
 }
