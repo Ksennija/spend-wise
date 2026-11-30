@@ -1,6 +1,16 @@
-// The space between the "Where your money goes" card and the next section, 18px as .section in
-// frontend/design/insights.html.
+@use "../../styles/breakpoints" as bp;
+@use "../../styles/mixins" as m;
 
-.bars {
+// The monthly chart and "Where your money goes" side by side as in frontend/design/insights.html
+// (.grid.two): two columns, one on a phone. 18px under them, as .section in the design.
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
   margin-bottom: 18px;
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    grid-template-columns: 1fr;
+  }
 }

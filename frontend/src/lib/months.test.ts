@@ -1,4 +1,10 @@
-import { formatMonth, formatMonthName, nextMonth, previousMonth } from "./months";
+import {
+  formatMonth,
+  formatMonthName,
+  formatMonthShort,
+  nextMonth,
+  previousMonth,
+} from "./months";
 
 describe("formatMonth", () => {
   it("shows the month name and the year", () => {
@@ -42,5 +48,12 @@ describe("previousMonth", () => {
 
   it("keeps the two-digit month format", () => {
     expect(previousMonth("2026-11")).toBe("2026-10");
+  });
+});
+
+describe("formatMonthShort", () => {
+  it("gives the short English name of the month", () => {
+    expect(formatMonthShort("2026-06")).toBe("Jun");
+    expect(formatMonthShort("2026-12")).toBe("Dec");
   });
 });

@@ -6,6 +6,7 @@ import { formatMoney } from "../../lib/money";
 import { formatMonthName } from "../../lib/months";
 import CategoryBars from "../CategoryBars/CategoryBars";
 import Message from "../Message/Message";
+import MonthlyChart from "../MonthlyChart/MonthlyChart";
 import StatCard from "../StatCard/StatCard";
 import StatGrid from "../StatGrid/StatGrid";
 import styles from "./InsightsSummary.module.scss";
@@ -26,8 +27,9 @@ function formatPercent(percent: number | null): string {
   return `${percent > 0 ? "+" : ""}${percent.toFixed(1)}%`;
 }
 
-// The three summary cards and the "Where your money goes" card of frontend/design/insights.html.
-// All of them come from the comparison endpoint, so they share one request.
+// The summary cards, the monthly chart and "Where your money goes" of frontend/design/insights.html.
+// The cards and the bars come from the comparison endpoint, so they share one request. The chart
+// asks for its own months.
 // They show whole months, while the list of category changes compares the same days of last
 // month, so a month in progress can look different here. A failed request leaves the rest of
 // the page alone.
@@ -115,10 +117,10 @@ export default function InsightsSummary({
           }
         />
       </StatGrid>
-      <CategoryBars
-        categories={comparison.categories}
-        className={styles.bars}
-      />
+      <div className={styles.pair}>
+        <MonthlyChart month={comparison.month} currency={comparison.currency} />
+        <CategoryBars categories={comparison.categories} />
+      </div>
     </>
   );
 }

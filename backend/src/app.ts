@@ -5,6 +5,7 @@ import { errorHandler, notFoundHandler } from './middleware/errorHandlers.js';
 import { sessionMiddleware } from './middleware/session.js';
 import { categoryChangesRoutes } from './routes/categoryChanges.js';
 import { comparisonRoutes } from './routes/comparison.js';
+import { monthlySpendingRoutes } from './routes/monthlySpending.js';
 import { importTransactionsRoutes } from './routes/importTransactions.js';
 import { loginRoutes } from './routes/login.js';
 import { logoutRoutes } from './routes/logout.js';
@@ -41,6 +42,7 @@ export function createApp(options: AppOptions = {}) {
   app.use(meRoutes());
   app.use(importTransactionsRoutes());
   app.use(comparisonRoutes());
+  app.use(monthlySpendingRoutes());
   app.use(categoryChangesRoutes());
   app.use(transactionsRoutes());
 
