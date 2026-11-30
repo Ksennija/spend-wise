@@ -1,12 +1,15 @@
 @use "../../styles/breakpoints" as bp;
 @use "../../styles/mixins" as m;
 
-// Values follow .grid in frontend/design/overview.html and transactions.html.
+// Values follow .grid in frontend/design/overview.html and transactions.html. The 18px under the
+// cards is the space between sections in the designs (.section in insights.html), so the same on
+// every page.
 
 .grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: var(--space-4);
+  margin-bottom: 18px;
 
   @include m.breakpoint-down(bp.$bp-md) {
     grid-template-columns: 1fr 1fr;

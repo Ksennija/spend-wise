@@ -248,7 +248,7 @@ export default function TransactionsPage() {
 
       {totals && currency && (
         <>
-          <StatGrid className={styles.cards}>
+          <StatGrid>
             <StatCard
               label="Money in"
               value={formatMoney(totals.inCents, currency)}

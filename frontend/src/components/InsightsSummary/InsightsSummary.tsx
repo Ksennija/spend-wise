@@ -7,7 +7,6 @@ import { formatMonthName } from "../../lib/months";
 import Message from "../Message/Message";
 import StatCard from "../StatCard/StatCard";
 import StatGrid from "../StatGrid/StatGrid";
-import styles from "./InsightsSummary.module.scss";
 
 type InsightsSummaryProps = {
   month: string; // YYYY-MM, the month the page shows
@@ -81,7 +80,7 @@ export default function InsightsSummary({
   const { largestCategory } = comparison;
 
   return (
-    <StatGrid className={styles.grid}>
+    <StatGrid>
       <StatCard
         label="Spent this month"
         value={formatMoney(comparison.current.spendingCents, comparison.currency)}
