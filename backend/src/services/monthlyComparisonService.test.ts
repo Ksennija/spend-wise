@@ -150,4 +150,27 @@ describe('getMonthlyComparison', () => {
 
     expect(result.unconvertedCount).toBe(0);
   });
+
+  it('reports the category with the most spending in the month, with its share of the spending', async () => {
+    await prisma.transaction.createMany({
+      data: [
+        tx(userId, '2026-08-01', -8000, HOME, 'Landlord', 'Rent August'),
+        tx(userId, '2026-08-05', -2000, HOME, 'REWE', 'Groceries'),
+        tx(userId, '2026-08-06', 300000, HOME, 'Employer', 'Salary'),
+        tx(userId, '2026-07-05', -90000, HOME, 'REWE', 'Groceries'),
+      ],
+    });
+
+    const result = await getMonthlyComparison(userId, '2026-08', HOME, fakeApi({}).fetchRates);
+
+    expect(result.largestCategory).toEqual({ category: 'housing', spendingCents: 8000, percent: 80 });
+  });
+
+  it('has no largest category in a month without spending', async () => {
+    await prisma.transaction.createMany({ data: [tx(userId, '2026-08-06', 300000, HOME, 'Employer', 'Salary')] });
+
+    const result = await getMonthlyComparison(userId, '2026-08', HOME, fakeApi({}).fetchRates);
+
+    expect(result.largestCategory).toBeNull();
+  });
 });

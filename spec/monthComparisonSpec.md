@@ -53,10 +53,13 @@ Success body:
     "spendingPercent": 130,
     "incomePercent": 1
   },
+  "largestCategory": { "category": "housing", "spendingCents": 4000, "percent": 87 },
   "ratesApproximate": false,
   "unconvertedCount": 0
 }
 ```
+
+`largestCategory` is the category with the most spending in `month`, with its spending in cents and its share of the month's spending in percent, rounded to one decimal. It is `null` when no category has spending above 0.
 
 `ratesApproximate` is `true` when at least one day used an older stored rate because the rate API had none. The page then shows "Some amounts use an older exchange rate because current rates are unavailable." Otherwise it is `false`.
 
@@ -72,6 +75,7 @@ Success body:
 - **Change:** current minus previous, in cents, for spending, income and net
 - **Percent:** `(current - previous) / previous * 100`, rounded to one decimal, for spending and income. `null` when the previous month's value is 0 or below 0. Spending is below 0 when the refunds of a month are higher than its purchases, and dividing by it would turn a rise into a "decrease" (previous -1.00, current 2.00 would give -300%). The change in cents is still reported
 - **Conversion:** each transaction is converted on its own with the rate of its booking day and rounded to whole cents (half away from zero), then the results are summed. A month's totals therefore do not change when rates move later, except for a day that used an older rate (`ratesApproximate` is `true`): its real rate replaces the older one on the next successful call. Transactions already in the reporting currency are not converted
+- **Largest category:** spending per category is the negated sum of the amounts of the category in the month (see `categorizationSpec.md`). Income is not spending and a refund gives spending back to its own category. The largest is the one with the most spending, a tie goes to the category that comes first alphabetically. `percent` is its spending divided by the month's total spending over all categories, rounded to one decimal. Only the reported month is looked at, not the previous one
 - **Money:** all amounts are integer cents. Only percentages are decimal
 
 ## Data
@@ -97,7 +101,7 @@ Reads the user's transactions and the `ExchangeRate` cache. Writes nothing excep
 ## Out of scope
 
 - A frontend page or charts
-- Per-category breakdown. Categorization does not exist yet
+- A full per-category breakdown (only the largest category is reported)
 - Comparing against any period other than the previous calendar month (year over year, custom ranges)
 - A stored user setting for the home currency
 - Matching a refund to the purchase it gives back. A refund reduces the spending of the month it is booked in

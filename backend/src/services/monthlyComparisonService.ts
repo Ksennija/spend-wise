@@ -8,6 +8,7 @@ import {
   type Totals,
 } from '../domain/comparison/compareMonths.js';
 import { categorize } from '../domain/categorization/categorize.js';
+import { largestCategory, type LargestCategory } from '../domain/comparison/largestCategory.js';
 import { convertRowsToCurrency } from './convertRows.js';
 import { resolveMonth } from './resolveMonth.js';
 import type { FetchRates } from './frankfurterClient.js';
@@ -19,6 +20,7 @@ export type MonthlyComparison = {
   current: Totals;
   previous: Totals;
   change: Change;
+  largestCategory: LargestCategory | null; // of the month, null when there is no spending
   ratesApproximate: boolean; // true when a day used an older cached rate because the API had none
   unconvertedCount: number; // transactions left out because the rate service does not know their currency
 };
@@ -59,6 +61,7 @@ export async function getMonthlyComparison(
         : [
             {
               month: row.date.slice(0, 7),
+              category: categorize(row),
               amountCents,
               approximate,
               // Money in that is not income (a refund) gives spending back instead of adding income.
@@ -84,6 +87,7 @@ export async function getMonthlyComparison(
     current: currentTotals,
     previous: previousTotals,
     change: compareTotals(currentTotals, previousTotals),
+    largestCategory: largestCategory(converted.filter((c) => c.month === month)),
     ratesApproximate: converted.some((c) => c.approximate),
     unconvertedCount,
   };
