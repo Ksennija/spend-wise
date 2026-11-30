@@ -14,6 +14,8 @@ const comparison: Comparison = {
     spendingPercent: 25,
     incomePercent: 0,
   },
+  largestCategory: null,
+  categories: [],
   ratesApproximate: false,
   unconvertedCount: 0,
 };
