@@ -11,6 +11,10 @@ export function formatMonthName(month: string): string {
   return monthDate(month).toLocaleDateString('en-US', { month: 'long', timeZone: 'UTC' });
 }
 
+export function formatMonthShort(month: string): string {
+  return monthDate(month).toLocaleDateString('en-US', { month: 'short', timeZone: 'UTC' });
+}
+
 export function nextMonth(month: string): string {
   const date = monthDate(month);
   date.setUTCMonth(date.getUTCMonth() + 1);

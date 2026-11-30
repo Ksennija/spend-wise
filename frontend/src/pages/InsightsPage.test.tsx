@@ -1,5 +1,5 @@
 import { jest } from "@jest/globals";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { CurrencyProvider } from "../context/CurrencyProvider";
 import { useCurrency } from "../hooks/useCurrency";
@@ -35,12 +35,33 @@ const COMPARISON = {
   },
 };
 
+const MONTHLY = {
+  status: 200,
+  body: {
+    code: "monthly-spending",
+    month: "2026-09",
+    currency: "EUR",
+    months: [
+      { month: "2026-04", spendingCents: 88000 },
+      { month: "2026-05", spendingCents: 105000 },
+      { month: "2026-06", spendingCents: 0 },
+      { month: "2026-07", spendingCents: 122000 },
+      { month: "2026-08", spendingCents: 170210 },
+      { month: "2026-09", spendingCents: 184530 },
+    ],
+    ratesApproximate: false,
+    unconvertedCount: 0,
+  },
+};
+
 // Routes fetch calls by URL; each route returns the next queued response. The summary cards ask
 // for /api/comparison. Those requests are answered with `comparison` and are not counted in the
-// returned mock, so the tests of the category changes keep counting only their own requests.
+// returned mock, so the tests of the category changes keep counting only their own requests. The
+// chart asks for /api/monthly-spending and is answered with `monthly` the same way.
 function mockApi(
   routes: Record<string, { status: number; body: unknown }[]>,
   comparison: { status: number; body: unknown } = COMPARISON,
+  monthly: { status: number; body: unknown } = MONTHLY,
 ) {
   const fetchMock = jest.fn(async (url: string) => {
     const response = routes[url]?.shift();
@@ -51,13 +72,16 @@ function mockApi(
       json: async () => response.body,
     };
   });
+  const answer = (response: { status: number; body: unknown }) => ({
+    ok: response.status < 400,
+    status: response.status,
+    json: async () => response.body,
+  });
   globalThis.fetch = (async (url: string) =>
     url.startsWith("/api/comparison")
-      ? {
-          ok: comparison.status < 400,
-          status: comparison.status,
-          json: async () => comparison.body,
-        }
+      ? answer(comparison)
+      : url.startsWith("/api/monthly-spending")
+      ? answer(monthly)
       : fetchMock(url)) as unknown as typeof fetch;
   return fetchMock;
 }
@@ -416,6 +440,57 @@ describe("InsightsPage", () => {
     });
     expect(card.textContent).toContain("Housing46%");
     expect(card.textContent).toContain("Groceries16%");
+  });
+
+  it("shows the monthly spending chart with a label for each month", async () => {
+    mockApi({ "/api/category-changes": [WITH_CHANGES] });
+
+    render(<InsightsPage />);
+
+    const card = await screen.findByRole("region", {
+      name: "Monthly spending",
+    });
+    expect(
+      within(card).getAllByRole("listitem").map((item) => item.textContent)
+    ).toEqual(["Apr", "May", "Jun", "Jul", "Aug", "Sep"]);
+    expect(within(card).getByRole("img").getAttribute("aria-label")).toBe(
+      "Spending per month: Apr €880.00, May €1,050.00, Jun €0.00, Jul €1,220.00, Aug €1,702.10, Sep €1,845.30"
+    );
+  });
+
+  it("still shows the rest when the monthly chart could not be loaded, and says so", async () => {
+    mockApi(
+      { "/api/category-changes": [WITH_CHANGES] },
+      COMPARISON,
+      {
+        status: 500,
+        body: { code: "server-error", message: "Something went wrong" },
+      }
+    );
+
+    render(<InsightsPage />);
+
+    expect(
+      await screen.findByText("The monthly chart could not be loaded.")
+    ).not.toBeNull();
+    expect(screen.getByRole("table")).not.toBeNull();
+    expect(screen.getAllByRole("article")).toHaveLength(3);
+  });
+
+  it("says so in the chart card when there was no spending in the months", async () => {
+    mockApi({ "/api/category-changes": [WITH_CHANGES] }, COMPARISON, {
+      status: 200,
+      body: {
+        ...MONTHLY.body,
+        months: MONTHLY.body.months.map((m) => ({ ...m, spendingCents: 0 })),
+      },
+    });
+
+    render(<InsightsPage />);
+
+    expect(
+      await screen.findByText("No spending in these months.")
+    ).not.toBeNull();
   });
 
   it("has no summary cards when the user has no transactions", async () => {
