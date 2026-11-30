@@ -5,8 +5,34 @@ import { CurrencyProvider } from "../context/CurrencyProvider";
 import { useCurrency } from "../hooks/useCurrency";
 import InsightsPage from "./InsightsPage";
 
-// Routes fetch calls by URL; each route returns the next queued response.
-function mockApi(routes: Record<string, { status: number; body: unknown }[]>) {
+const COMPARISON = {
+  status: 200,
+  body: {
+    code: "comparison",
+    month: "2026-09",
+    previousMonth: "2026-08",
+    currency: "EUR",
+    current: { spendingCents: 184530, incomeCents: 300000, netCents: 115470 },
+    previous: { spendingCents: 170210, incomeCents: 300000, netCents: 129790 },
+    change: {
+      spendingCents: 14320,
+      incomeCents: 0,
+      netCents: -14320,
+      spendingPercent: 8.4,
+      incomePercent: 0,
+    },
+    ratesApproximate: false,
+    unconvertedCount: 0,
+  },
+};
+
+// Routes fetch calls by URL; each route returns the next queued response. The summary cards ask
+// for /api/comparison. Those requests are answered with `comparison` and are not counted in the
+// returned mock, so the tests of the category changes keep counting only their own requests.
+function mockApi(
+  routes: Record<string, { status: number; body: unknown }[]>,
+  comparison: { status: number; body: unknown } = COMPARISON
+) {
   const fetchMock = jest.fn(async (url: string) => {
     const response = routes[url]?.shift();
     if (!response) throw new Error(`Unexpected request: ${url}`);
@@ -16,7 +42,14 @@ function mockApi(routes: Record<string, { status: number; body: unknown }[]>) {
       json: async () => response.body,
     };
   });
-  globalThis.fetch = fetchMock as unknown as typeof fetch;
+  globalThis.fetch = (async (url: string) =>
+    url.startsWith("/api/comparison")
+      ? {
+          ok: comparison.status < 400,
+          status: comparison.status,
+          json: async () => comparison.body,
+        }
+      : fetchMock(url)) as unknown as typeof fetch;
   return fetchMock;
 }
 
@@ -290,6 +323,74 @@ describe("InsightsPage", () => {
     expect((await screen.findByRole("alert")).textContent).toBe(
       "Exchange rates are currently unavailable. Try again in a moment."
     );
+  });
+
+  it("shows the spending of the month and how it changed as two summary cards", async () => {
+    mockApi({ "/api/category-changes": [WITH_CHANGES] });
+
+    render(<InsightsPage />);
+
+    const spent = await screen.findByRole("article", {
+      name: "Spent this month",
+    });
+    expect(spent.textContent).toContain("€1,845.30");
+    expect(spent.textContent).toContain("↑ €143.20 vs August");
+    const change = screen.getByRole("article", { name: "Change vs. August" });
+    expect(change.textContent).toContain("+8.4%");
+    expect(change.textContent).toContain("€143.20 more");
+  });
+
+  it("shows a dash when the previous month had no spending to compare with", async () => {
+    mockApi(
+      { "/api/category-changes": [WITH_CHANGES] },
+      {
+        status: 200,
+        body: {
+          ...COMPARISON.body,
+          previous: { spendingCents: 0, incomeCents: 0, netCents: 0 },
+          change: {
+            ...COMPARISON.body.change,
+            spendingCents: 184530,
+            spendingPercent: null,
+          },
+        },
+      }
+    );
+
+    render(<InsightsPage />);
+
+    const change = await screen.findByRole("article", {
+      name: "Change vs. August",
+    });
+    expect(change.textContent).toContain("—");
+    expect(change.textContent).toContain("no transactions in August");
+  });
+
+  it("has no summary cards when the user has no transactions", async () => {
+    mockApi({ "/api/category-changes": [NO_TRANSACTIONS] });
+
+    render(<InsightsPage />);
+
+    await screen.findByText("No transactions yet this month.");
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+
+  it("still shows the table when the summary could not be loaded, and says so", async () => {
+    mockApi(
+      { "/api/category-changes": [WITH_CHANGES] },
+      {
+        status: 500,
+        body: { code: "server-error", message: "Something went wrong" },
+      }
+    );
+
+    render(<InsightsPage />);
+
+    expect(
+      await screen.findByText("The summary for this month could not be loaded.")
+    ).not.toBeNull();
+    expect(screen.getByRole("table")).not.toBeNull();
+    expect(screen.queryByRole("article")).toBeNull();
   });
 
   describe("currency", () => {

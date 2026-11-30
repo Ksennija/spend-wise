@@ -5,6 +5,7 @@ import {
 } from "../api/categoryChanges";
 import CategoryChanges from "../components/CategoryChanges/CategoryChanges";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
+import InsightsSummary from "../components/InsightsSummary/InsightsSummary";
 import Loading from "../components/Loading/Loading";
 import Message from "../components/Message/Message";
 import PageHeader from "../components/PageHeader/PageHeader";
@@ -91,6 +92,10 @@ export default function InsightsPage() {
 
       {view.status === "ready" && (
         <RatesNotice variant="unconverted" count={view.data.unconvertedCount} />
+      )}
+
+      {view.status === "ready" && view.data.hasTransactions && (
+        <InsightsSummary month={view.data.month} currency={view.data.currency} />
       )}
 
       {view.status === "ready" && !view.data.hasTransactions && (
