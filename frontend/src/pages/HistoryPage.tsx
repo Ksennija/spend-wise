@@ -5,6 +5,7 @@ import HistorySummary from "../components/HistorySummary/HistorySummary";
 import IncomeExpenseChart from "../components/IncomeExpenseChart/IncomeExpenseChart";
 import Loading from "../components/Loading/Loading";
 import Message from "../components/Message/Message";
+import MonthlyBreakdown from "../components/MonthlyBreakdown/MonthlyBreakdown";
 import PageHeader from "../components/PageHeader/PageHeader";
 import RatesNotice from "../components/RatesNotice/RatesNotice";
 import SavingsRate from "../components/SavingsRate/SavingsRate";
@@ -117,6 +118,10 @@ export default function HistoryPage() {
               bestMonth={history.bestMonth}
             />
           </div>
+          <MonthlyBreakdown
+            months={history.months}
+            currency={history.currency}
+          />
         </>
       )}
     </div>

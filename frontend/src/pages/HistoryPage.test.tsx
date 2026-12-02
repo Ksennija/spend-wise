@@ -1,6 +1,7 @@
 import { jest } from "@jest/globals";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router-dom";
 import HistoryPage from "./HistoryPage";
 
 const HISTORY = {
@@ -43,6 +44,14 @@ function mockApi(...answers: Answer[]) {
   return fetchMock;
 }
 
+function renderPage() {
+  return render(
+    <MemoryRouter>
+      <HistoryPage />
+    </MemoryRouter>,
+  );
+}
+
 describe("HistoryPage", () => {
   afterEach(() => {
     jest.restoreAllMocks();
@@ -51,7 +60,7 @@ describe("HistoryPage", () => {
   it("shows Loading… first, then the heading, the cards and the savings rate", async () => {
     mockApi({ status: 200, body: HISTORY });
 
-    render(<HistoryPage />);
+    renderPage();
 
     expect(screen.getByRole("status").textContent).toMatch(/loading/i);
     const income = await screen.findByRole("article", { name: "Total income" });
@@ -63,6 +72,9 @@ describe("HistoryPage", () => {
     expect(
       screen.getByRole("region", { name: "Income vs. expenses" }),
     ).not.toBeNull();
+    expect(
+      screen.getByRole("region", { name: "Monthly breakdown" }),
+    ).not.toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 
@@ -72,10 +84,12 @@ describe("HistoryPage", () => {
       { status: 200, body: { ...HISTORY, year: 2025 } },
     );
 
-    render(<HistoryPage />);
+    renderPage();
     await userEvent.selectOptions(await screen.findByLabelText("Year"), "2025");
 
-    expect(await screen.findByText("Savings rate")).not.toBeNull();
+    expect(
+      await screen.findByRole("region", { name: "Savings rate" }),
+    ).not.toBeNull();
     expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/yearly-history");
     expect(fetchMock).toHaveBeenNthCalledWith(
       2,
@@ -96,7 +110,7 @@ describe("HistoryPage", () => {
       },
     });
 
-    render(<HistoryPage />);
+    renderPage();
 
     expect(await screen.findByText("No transactions yet.")).not.toBeNull();
     expect(screen.queryByLabelText("Year")).toBeNull();
@@ -112,7 +126,7 @@ describe("HistoryPage", () => {
       { status: 200, body: HISTORY },
     );
 
-    render(<HistoryPage />);
+    renderPage();
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Something went wrong",
     );
@@ -133,7 +147,7 @@ describe("HistoryPage", () => {
       },
     });
 
-    render(<HistoryPage />);
+    renderPage();
 
     expect((await screen.findByRole("alert")).textContent).toContain(
       "Exchange rates are currently unavailable. Try again in a moment.",
@@ -146,7 +160,7 @@ describe("HistoryPage", () => {
       body: { ...HISTORY, ratesApproximate: true, unconvertedCount: 2 },
     });
 
-    render(<HistoryPage />);
+    renderPage();
 
     expect(await screen.findByText(/older exchange rate/)).not.toBeNull();
     expect(
