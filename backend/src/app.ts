@@ -12,6 +12,7 @@ import { logoutRoutes } from './routes/logout.js';
 import { meRoutes } from './routes/me.js';
 import { registerRoutes } from './routes/register.js';
 import { transactionsRoutes } from './routes/transactions.js';
+import { yearlyHistoryRoutes } from './routes/yearlyHistory.js';
 import { trustProxySetting } from './trustProxy.js';
 
 export type AppOptions = {
@@ -43,6 +44,7 @@ export function createApp(options: AppOptions = {}) {
   app.use(importTransactionsRoutes());
   app.use(comparisonRoutes());
   app.use(monthlySpendingRoutes());
+  app.use(yearlyHistoryRoutes());
   app.use(categoryChangesRoutes());
   app.use(transactionsRoutes());
 
