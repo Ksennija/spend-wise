@@ -60,6 +60,9 @@ describe("HistoryPage", () => {
     ).not.toBeNull();
     expect(within(income).getByText("↑ 25.0% vs 2025")).not.toBeNull();
     expect(screen.getByRole("region", { name: "Savings rate" })).not.toBeNull();
+    expect(
+      screen.getByRole("region", { name: "Income vs. expenses" }),
+    ).not.toBeNull();
     expect(screen.queryByRole("status")).toBeNull();
   });
 

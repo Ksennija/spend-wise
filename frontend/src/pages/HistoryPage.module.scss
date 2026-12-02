@@ -1,0 +1,17 @@
+@use "../styles/breakpoints" as bp;
+@use "../styles/mixins" as m;
+
+// The chart and the savings rate side by side as in frontend/design/history.html (.grid): the chart
+// a little wider, one column on a tablet and a phone. 18px under them, as between sections in the
+// designs.
+
+.pair {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: var(--space-4);
+  margin-bottom: 18px;
+
+  @include m.breakpoint-down(bp.$bp-md) {
+    grid-template-columns: 1fr;
+  }
+}

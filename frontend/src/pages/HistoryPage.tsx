@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getYearlyHistory, type YearlyHistory } from "../api/yearlyHistory";
 import ErrorMessage from "../components/ErrorMessage/ErrorMessage";
 import HistorySummary from "../components/HistorySummary/HistorySummary";
+import IncomeExpenseChart from "../components/IncomeExpenseChart/IncomeExpenseChart";
 import Loading from "../components/Loading/Loading";
 import Message from "../components/Message/Message";
 import PageHeader from "../components/PageHeader/PageHeader";
@@ -10,6 +11,7 @@ import SavingsRate from "../components/SavingsRate/SavingsRate";
 import YearSelect from "../components/YearSelect/YearSelect";
 import { useCurrency } from "../hooks/useCurrency";
 import { useCurrencySync } from "../hooks/useCurrencySync";
+import styles from "./HistoryPage.module.scss";
 
 type View =
   | { status: "loading" }
@@ -105,10 +107,16 @@ export default function HistoryPage() {
       {history && hasTransactions && (
         <>
           <HistorySummary history={history} />
-          <SavingsRate
-            ratePercent={history.savingsRatePercent}
-            bestMonth={history.bestMonth}
-          />
+          <div className={styles.pair}>
+            <IncomeExpenseChart
+              months={history.months}
+              currency={history.currency}
+            />
+            <SavingsRate
+              ratePercent={history.savingsRatePercent}
+              bestMonth={history.bestMonth}
+            />
+          </div>
         </>
       )}
     </div>
