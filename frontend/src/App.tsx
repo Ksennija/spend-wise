@@ -8,6 +8,7 @@ import {
 } from "react-router-dom";
 import Loading from "./components/Loading/Loading";
 import NavBar from "./components/NavBar/NavBar";
+import HistoryPage from "./pages/HistoryPage";
 import InsightsPage from "./pages/InsightsPage";
 import LandingPage from "./pages/LandingPage";
 import OverviewPage from "./pages/OverviewPage";
@@ -103,6 +104,7 @@ function App() {
             element={signedIn(<TransactionsPage />, true)}
           />
           <Route path="/insights" element={signedIn(<InsightsPage />, true)} />
+          <Route path="/history" element={signedIn(<HistoryPage />, true)} />
           <Route path="*" element={<ErrorPage signedIn />} />
         </Routes>
       </CurrencyProvider>
@@ -135,6 +137,7 @@ function App() {
         <Route path="/overview" element={<Navigate to="/signin" replace />} />
         <Route path="/transactions" element={<Navigate to="/signin" replace />} />
         <Route path="/insights" element={<Navigate to="/signin" replace />} />
+        <Route path="/history" element={<Navigate to="/signin" replace />} />
         <Route path="*" element={<ErrorPage signedIn={false} />} />
       </Routes>
     </>

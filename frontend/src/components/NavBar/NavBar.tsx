@@ -9,6 +9,7 @@ const PRIVATE_LINKS = [
   { to: "/overview", label: "Overview" },
   { to: "/transactions", label: "Transactions" },
   { to: "/insights", label: "Insights" },
+  { to: "/history", label: "History" },
 ];
 
 // Section anchors of the landing page, shown to signed-out visitors on "/".

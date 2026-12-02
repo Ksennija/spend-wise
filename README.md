@@ -238,4 +238,4 @@ On Render's free plan the backend goes to sleep after a while without requests, 
 
 ## Status
 
-The project is in development. The Insights and History pages are not done to the end.
+The project is in development. The Insights page is not done to the end.
