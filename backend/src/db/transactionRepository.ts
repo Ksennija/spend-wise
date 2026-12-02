@@ -110,3 +110,13 @@ export async function findLatestTransactionDate(userId: string): Promise<string 
   });
   return latest ? latest.date.toISOString().slice(0, 10) : null;
 }
+
+// The years in which the user has transactions, newest first.
+export async function findTransactionYears(userId: string): Promise<number[]> {
+  const rows = await prisma.transaction.findMany({
+    where: { userId },
+    distinct: ['date'],
+    select: { date: true },
+  });
+  return [...new Set(rows.map((row) => row.date.getUTCFullYear()))].sort((a, b) => b - a);
+}

@@ -76,7 +76,7 @@ describe("NavBar when signed in", () => {
     })) as unknown as typeof fetch;
   }
 
-  it("shows Overview, Transactions, Insights and Sign out, but not Home, History, Sign up or Sign in", () => {
+  it("shows Overview, Transactions, Insights, History and Sign out, but not Home, Sign up or Sign in", () => {
     renderSignedIn("/overview");
 
     const nav = screen.getByRole("navigation");
@@ -90,6 +90,7 @@ describe("NavBar when signed in", () => {
       "Overview",
       "Transactions",
       "Insights",
+      "History",
     ]);
     expect(screen.getByRole("button", { name: "Sign out" })).not.toBeNull();
     expect(screen.queryByRole("link", { name: /sign (up|in)/i })).toBeNull();

@@ -1,0 +1,91 @@
+@use "../../styles/mixins" as m;
+
+// Values follow "Monthly breakdown" in frontend/design/history.html, in the colours of the app.
+
+.sub {
+  margin: var(--space-1) 0 0;
+  color: var(--muted-strong);
+  font-size: var(--text-2xs);
+}
+
+.note {
+  margin: var(--space-4) 0 0;
+  color: var(--muted-strong);
+  font-size: var(--text-xs);
+}
+
+// A table of a fixed minimum width scrolls inside the card on a narrow screen.
+.wrap {
+  margin-top: var(--space-4);
+  overflow-x: auto;
+
+  &:focus-visible {
+    @include m.focus-ring;
+  }
+}
+
+.table {
+  width: 100%;
+  min-width: 540px;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 14px var(--space-3);
+    font-size: var(--text-xs);
+    text-align: left;
+  }
+
+  thead th {
+    padding-top: 0;
+    padding-bottom: var(--space-3);
+    color: var(--muted-strong);
+    font-size: var(--text-2xs);
+    font-weight: var(--weight-regular);
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+
+  tbody th,
+  tbody td {
+    border-top: 1px solid var(--line);
+  }
+
+  // Written inside .table, so it is stronger than the left alignment above.
+  .money {
+    text-align: right;
+  }
+}
+
+.month {
+  font-weight: var(--weight-bold);
+}
+
+.saved {
+  font-weight: var(--weight-bold);
+}
+
+.good {
+  color: var(--positive);
+}
+
+.bad {
+  color: var(--red-text);
+  font-weight: var(--weight-bold);
+}
+
+.link a {
+  color: var(--green);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-bold);
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.hidden {
+  @include m.visually-hidden;
+}

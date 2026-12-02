@@ -345,7 +345,7 @@ describe("App", () => {
     expect(await screen.findByRole("heading", { name: /sign in/i })).not.toBeNull();
   });
 
-  it.each(["/transactions", "/insights"])(
+  it.each(["/transactions", "/insights", "/history"])(
     "redirects a signed-out user opening %s to the sign in page",
     async (path) => {
       mockApi({ "GET /api/me": [NOT_LOGGED_IN] });
@@ -363,11 +363,11 @@ describe("App", () => {
   it.each([
     ["signed-in", LOGGED_IN_ME, "Go to Overview", "/overview"],
     ["signed-out", NOT_LOGGED_IN, "Go to the home page", "/"],
-  ])("shows the error page at /history to a %s user, with a way back", async (_who, me, buttonName, href) => {
+  ])("shows the error page at /settings to a %s user, with a way back", async (_who, me, buttonName, href) => {
     mockApi({ "GET /api/me": [me] });
 
     render(
-      <MemoryRouter initialEntries={["/history"]}>
+      <MemoryRouter initialEntries={["/settings"]}>
         <App />
       </MemoryRouter>
     );

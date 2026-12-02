@@ -1,0 +1,66 @@
+// Values follow "Savings rate" in frontend/design/history.html, in the colours of the app.
+
+.sub {
+  margin: 0;
+  color: var(--muted-strong);
+  font-size: var(--text-2xs);
+}
+
+.rate {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-3xl);
+  font-weight: var(--weight-extrabold);
+}
+
+.target {
+  margin: var(--space-5) 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--soft);
+}
+
+.targetRow {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.bar {
+  display: block;
+  width: 100%;
+  height: 8px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  appearance: none;
+  background: var(--track);
+  color: var(--green); // the bar in Firefox and Safari
+
+  &::-webkit-progress-bar {
+    background: var(--track);
+  }
+
+  &::-webkit-progress-value {
+    background: var(--green);
+    border-radius: var(--radius-pill);
+  }
+
+  &::-moz-progress-bar {
+    background: var(--green);
+    border-radius: var(--radius-pill);
+  }
+}
+
+.message {
+  margin: var(--space-3) 0 0;
+  color: var(--muted-strong);
+  font-size: var(--text-xs);
+}
+
+.best {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-bold);
+}
