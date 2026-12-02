@@ -212,6 +212,7 @@ With `NODE_ENV=production` the session cookie is `secure`, so the browser only k
    - The overview above it shows a table with **Income**, **Spent** and **Saved** for the latest month, with a change against the previous month. **Transactions** lists the rows with their categories, and **Insights** shows which categories changed.
 4. **If something is wrong:**
    - A blank page or a message "Something went wrong" usually means the backend is not running or `DATABASE_URL` is wrong. Check the `[backend]` lines in the terminal.
+   - "Something went wrong" on sign in, together with `getaddrinfo ENOTFOUND db.<project-ref>.supabase.co` in the `[backend]` lines, means the computer cannot reach the Supabase direct host. That host has only an IPv6 address, and the network you are on (a different Wi-Fi, a hotspot) has no IPv6. Put the **Session pooler** string in `DATABASE_URL` (see "Way 2" above, step 2), then restart `pnpm dev`: the backend reads `backend/.env` only at start. Changing to a network with IPv6 also works. If only Supabase's own status page reports an incident, such as one about Auth, it is not the cause: SpendWise uses only the Postgres database, not Supabase Auth.
    - A message that exchange rates are unavailable means the backend cannot reach the Frankfurter API and has no recent cached rate. Check your internet connection and try again.
 
 ## Deploying on Render
