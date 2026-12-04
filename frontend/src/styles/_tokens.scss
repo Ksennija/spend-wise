@@ -1,7 +1,43 @@
 // Design tokens taken from frontend/design/*.html.
 // Every value is defined once, here. Use var(--name) everywhere else.
 
+// The dark values of the colour tokens above, from frontend/design/dark-palette.html. Same names,
+// so no component changes. --green becomes the light green and --on-green the dark text on it.
+@mixin dark-colors {
+  color-scheme: dark;
+  --ink: #e8f0eb;
+  --muted: #8f9c95;
+  --line: #2b3832;
+  --bg: #0e1512;
+  --surface: #16201b;
+  --green: #7cc6a2;
+  --green-hover: #96d4b6;
+  --soft: #1d2e26;
+  --positive: #5fcf9d;
+  --red: #e0766c;
+  --red-soft: #2e1b19;
+  --red-text: #f0a59d;
+  --red-border: #c9736a;
+  --focus-ring: #7cc6a299;
+  --backdrop: #050a08cc;
+  --muted-strong: #aab6af;
+  --green-mid: #5aa585;
+  --green-light: #4a7662;
+  --green-border: #4a7662; // the earlier months in the chart, so it needs 3:1 on --surface
+  --green-border-strong: #5a8a74;
+  --on-green: #10201a;
+  --track: #223029;
+  --surface-glass: #16201bb8;
+  --surface-glass-strong: #16201bd9;
+  --hero-start: #121c17;
+  --hero-end: #101914;
+  --shadow-card: 0 12px 32px #00000066;
+  --shadow-popover: 0 25px 65px #00000080;
+  --shadow-button: 0 7px 16px #00000066;
+}
+
 :root {
+  color-scheme: light;
   // Colors
   --ink: #202b27;
   --muted: #75817b;
@@ -79,4 +115,15 @@
   --space-6: 24px;
   --space-7: 28px;
   --space-8: 32px;
+}
+
+// Dark when the user chose it, or when they chose nothing and the system is dark.
+:root[data-theme="dark"] {
+  @include dark-colors;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    @include dark-colors;
+  }
 }

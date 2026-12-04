@@ -13,6 +13,23 @@ function renderAt(path: string) {
 }
 
 describe("NavBar", () => {
+  it("has the Dark mode toggle, signed out and signed in", () => {
+    const { unmount } = render(
+      <MemoryRouter initialEntries={["/signin"]}>
+        <NavBar user={null} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "Dark mode" })).toBeTruthy();
+    unmount();
+
+    render(
+      <MemoryRouter initialEntries={["/overview"]}>
+        <NavBar user={{ email: "user@example.com" }} />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole("button", { name: "Dark mode" })).toBeTruthy();
+  });
+
   it("shows only Sign up and Sign in links", () => {
     renderAt("/signin");
 
@@ -86,12 +103,7 @@ describe("NavBar when signed in", () => {
     expect(
       screen.getByRole("link", { name: "SpendWise" }).getAttribute("href"),
     ).toBe("/");
-    expect(names).toEqual([
-      "Overview",
-      "Transactions",
-      "Insights",
-      "History",
-    ]);
+    expect(names).toEqual(["Overview", "Transactions", "Insights", "History"]);
     expect(screen.getByRole("button", { name: "Sign out" })).not.toBeNull();
     expect(screen.queryByRole("link", { name: /sign (up|in)/i })).toBeNull();
   });
@@ -231,11 +243,16 @@ describe("NavBar landing links", () => {
     );
   }
 
-  it.each(LANDING)("shows %s linking to %s on / when signed out", (name, href) => {
-    renderLanding("/");
+  it.each(LANDING)(
+    "shows %s linking to %s on / when signed out",
+    (name, href) => {
+      renderLanding("/");
 
-    expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(href);
-  });
+      expect(screen.getByRole("link", { name }).getAttribute("href")).toBe(
+        href,
+      );
+    },
+  );
 
   it("keeps Sign in and Sign up next to the landing links", () => {
     renderLanding("/");
