@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SpendWise — Transactions (dark)</title>
+<style>
+  :root { color-scheme: dark; --ink:#e8f0eb; --muted:#aab6af; --line:#2b3832; --surface:#16201b; --canvas:#0e1512; --green:#7cc6a2; --green-hover:#96d4b6; --green-soft:#1d2e26; --red:#e0766c; --positive:#5fcf9d; --red-soft:#2e1b19; --red-text:#f0a59d; --radius:16px; }
+  * { box-sizing: border-box; }
+  a { color: var(--green); } a:hover { color: var(--green-hover); }
+  dialog { background: var(--surface); color: var(--ink); }
+  input, select { color: var(--ink); background: var(--canvas); }
+  body { margin: 0; background: var(--canvas); color: var(--ink); font: 15px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+  button, input, select { font: inherit; }
+  .app { max-width: 1120px; margin: 36px auto; padding: 0 24px 48px; }
+  .userbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin:34px 0 4px; }
+  .heading { display:flex; justify-content:space-between; align-items:end; margin:0 0 22px; }
+  h1 { margin:0 0 5px; font-size:30px; letter-spacing:-.8px; }
+  .sub { color:var(--muted); margin:0; }
+  .who { margin:0; font-size:13px; }
+  .month-nav { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  .nav-btn { border:1px solid var(--line); background:var(--surface); color:var(--ink); border-radius:9px; padding:9px 13px; cursor:pointer; }
+  .nav-btn:hover:not(:disabled) { border-color:var(--green); color:var(--green); }
+  .nav-btn:disabled { opacity:.5; cursor:not-allowed; }
+  .pill { background:var(--green-soft); color:var(--green); padding:5px 10px; border-radius:20px; font-size:12px; font-weight:700; }
+  .content { background:var(--surface); border:1px solid var(--line); border-radius:18px; overflow:hidden; }
+  .content-head { padding:22px 22px 16px; display:flex; justify-content:space-between; align-items:center; gap:16px; }
+  h2 { font-size:18px; margin:0; }
+  .count { color:var(--muted); font-size:13px; }
+  .tools { padding:0 22px 17px; display:flex; flex-wrap:wrap; gap:10px; }
+  .search { flex:1 1 240px; min-width:180px; position:relative; }
+  .search input { width:100%; border:1px solid var(--line); border-radius:10px; padding:11px 13px 11px 38px; }
+  .search input::placeholder { color:var(--muted); opacity:1; }
+  .search .icon { position:absolute; left:14px; top:7px; font-size:23px; color:var(--muted); pointer-events:none; }
+  .filter-menu { position:relative; flex:none; width:230px; max-width:100%; }
+  .filter-menu summary { position:relative; display:block; list-style:none; cursor:pointer; border:1px solid var(--line); background:var(--surface); border-radius:10px; padding:10px 34px 10px 12px; color:var(--muted); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .filter-menu summary [aria-hidden] { position:absolute; top:50%; right:12px; transform:translateY(-50%); }
+  .filter-menu summary::-webkit-details-marker { display:none; }
+  .filter-menu summary:focus-visible { outline:3px solid #7cc6a299; outline-offset:2px; }
+  .filter-menu .panel { position:absolute; z-index:5; top:calc(100% + 6px); left:0; width:100%; background:var(--surface); border:1px solid var(--line); border-radius:12px; padding:14px; box-shadow:0 12px 32px #00000066; }
+  .filter-menu fieldset { display:grid; gap:9px; margin:0; padding:0; border:0; }
+  .filter-menu legend { margin-bottom:9px; padding:0; color:var(--muted); font-size:12px; font-weight:700; }
+  .filter-menu label { display:flex; align-items:center; gap:8px; font-size:14px; cursor:pointer; }
+  .filter-menu input { accent-color:var(--green); }
+  .filter-menu .actions { display:flex; justify-content:space-between; gap:8px; margin-top:13px; }
+  .filter-menu .actions button { border:1px solid var(--line); background:var(--surface); border-radius:9px; padding:8px 12px; color:var(--muted); cursor:pointer; }
+  .filter-menu .actions button:hover:not(:disabled) { border-color:var(--green); color:var(--green); }
+  .filter-menu .actions button:disabled { opacity:.5; cursor:not-allowed; }
+  .tabs { display:flex; gap:8px; padding:0 22px 17px; border-bottom:1px solid var(--line); }
+  .tab { border:0; border-radius:30px; padding:7px 14px; background:transparent; color:var(--muted); cursor:pointer; font-size:13px; }
+  .tab.active { background:var(--green-soft); color:var(--green); font-weight:700; }
+  .transaction { display:flex; align-items:center; gap:13px; padding:13px 22px; border-bottom:1px solid var(--line); }
+  .transaction:last-child { border-bottom:0; }
+  .details { flex:1; min-width:0; }
+  .merchant { font-weight:700; }
+  .meta { color:var(--muted); font-size:12px; margin-top:3px; }
+  .money { font-weight:750; white-space:nowrap; }
+  .money.income { color:var(--positive); }
+  .empty { display:none; padding:32px; text-align:center; color:var(--muted); }
+  .foot { color:var(--muted); font-size:12px; padding:15px 22px; border-top:1px solid var(--line); }
+  .currency{display:flex;align-items:center;gap:8px}.cur-label{color:var(--muted);font-size:13px}
+  .currency-menu{position:relative;flex:none;width:190px}.currency-menu summary{position:relative;display:block;list-style:none;cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:8px 32px 8px 12px;color:var(--ink);font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.currency-menu summary::-webkit-details-marker{display:none}.currency-menu summary [aria-hidden]{position:absolute;top:50%;right:12px;transform:translateY(-50%)}.currency-menu summary:focus-visible{outline:3px solid #7cc6a299;outline-offset:2px}
+  .currency-menu .cur-panel{position:absolute;right:0;top:calc(100% + 6px);z-index:5;width:250px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 12px 32px #00000066}.cur-search{position:relative}.cur-search input{padding:9px 12px 9px 36px}.cur-icon{position:absolute;top:50%;left:12px;transform:translateY(-50%);color:var(--muted);font-size:20px;line-height:1;pointer-events:none}.cur-search input::placeholder{color:var(--muted);opacity:1}
+  .cur-list{list-style:none;margin:10px 0 0;padding:0;max-height:230px;overflow-y:auto}.cur-list button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:8px;padding:8px 10px;color:var(--ink);font-size:14px;cursor:pointer}.cur-list button:hover{background:var(--green-soft)}.cur-list [aria-current="true"]{background:var(--green-soft);color:var(--green);font-weight:700}
+  .cur-search input { width:100%; border:1px solid var(--line); border-radius:9px; background:var(--surface); }
+  .grid { display:grid; grid-template-columns:repeat(3,1fr); gap:15px; margin:0 0 18px; }
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:20px; }
+  .label { font-size:13px; color:var(--muted); }
+  .value { font-size:25px; font-weight:800; margin:8px 0; }
+  .value.green { color:var(--positive); }
+  .value.red { color:var(--red); }
+  .note { font-size:13px; color:var(--muted); }
+  @media (max-width:700px) {
+    .app { margin:16px auto; padding:0 13px 30px; }
+    .userbar { margin-top:25px; }
+    .heading { align-items:start; flex-direction:column; gap:13px; margin:0 0 17px; }
+    h1 { font-size:26px; }
+    .content-head { padding:18px 15px 13px; } .tools,.tabs { padding-left:15px; padding-right:15px; }
+    .transaction { padding:12px 15px; gap:10px; }
+    .money { font-size:13px; }
+    .grid { grid-template-columns:1fr 1fr; }
+    .card { padding:14px; }
+    .value { font-size:20px; }
+  }
+  @media (max-width:430px) {
+    .grid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="userbar"><p class="sub who">Logged in as user@example.com</p><div class="currency"><span class="cur-label" id="cur-label">Currency</span><details class="currency-menu"><summary id="cur-btn" aria-labelledby="cur-label cur-btn">EUR · Euro <span aria-hidden="true">▾</span></summary><div class="cur-panel"><div class="cur-search"><span class="cur-icon" aria-hidden="true">⌕</span><input type="search" aria-label="Search currencies" placeholder="Search currencies…"></div><ul class="cur-list"><li><button type="button" aria-current="true" onclick="this.closest('details').removeAttribute('open')">EUR · Euro</button></li><li><button type="button" onclick="this.closest('details').removeAttribute('open')">USD · US Dollar</button></li><li><button type="button" onclick="this.closest('details').removeAttribute('open')">GBP · British Pound</button></li><li><button type="button" onclick="this.closest('details').removeAttribute('open')">CHF · Swiss Franc</button></li><li><button type="button" onclick="this.closest('details').removeAttribute('open')">JPY · Japanese Yen</button></li><li><button type="button" onclick="this.closest('details').removeAttribute('open')">CAD · Canadian Dollar</button></li><li><button type="button" onclick="this.closest('details').removeAttribute('open')">AUD · Australian Dollar</button></li><li><button type="button" onclick="this.closest('details').removeAttribute('open')">PLN · Polish Zloty</button></li></ul></div></details></div></div>
+  <section class="heading">
+    <div><h1>Transactions</h1><p class="sub">Manage and track your money</p></div>
+    <div class="month-nav" role="group" aria-label="Month"><button class="nav-btn" type="button">Previous month</button><span class="pill">November 2026</span><button class="nav-btn" type="button" disabled>Next month</button></div>
+  </section>
+
+  <div class="grid">
+    <div class="card"><div class="label">Money in</div><div class="value green">€3,200.00</div><div class="note">1 transaction</div></div>
+    <div class="card"><div class="label">Money out</div><div class="value">€992.29</div><div class="note">5 transactions</div></div>
+    <div class="card"><div class="label">Net</div><div class="value green">+€2,207.71</div><div class="note">Money in minus money out</div></div>
+  </div>
+
+  <main class="content">
+    <div class="content-head"><h2>All transactions</h2><span class="count" id="count">6 of 24 transactions</span></div>
+    <div class="tools">
+      <div class="search"><span class="icon" aria-hidden="true">⌕</span><input id="search" type="search" placeholder="Search merchant or description…" aria-label="Search transactions"></div>
+      <details class="filter-menu" id="category"><summary>Housing, Groceries <span aria-hidden="true">▾</span></summary><div class="panel"><fieldset><legend>Categories</legend><label><input type="checkbox"> Income</label><label><input type="checkbox" checked> Housing</label><label><input type="checkbox"> Utilities</label><label><input type="checkbox" checked> Groceries</label><label><input type="checkbox"> Eating out</label><label><input type="checkbox"> Subscriptions</label><label><input type="checkbox"> Health</label><label><input type="checkbox"> Transport</label><label><input type="checkbox"> Shopping</label><label><input type="checkbox"> Entertainment</label><label><input type="checkbox"> Fees</label><label><input type="checkbox"> Other</label></fieldset><div class="actions"><button class="clear" type="button">Clear</button><button class="close-menu" type="button" onclick="this.closest('details').removeAttribute('open')">Close</button></div></div></details>
+    </div>
+    <div class="tabs" role="group" aria-label="Transaction type">
+      <button class="tab active" data-type="all">All</button>
+      <button class="tab" data-type="income">Income</button>
+      <button class="tab" data-type="expense">Expenses</button>
+    </div>
+    <div id="transactions">
+      <div class="transaction" data-type="expense" data-category="Groceries"><div class="details"><div class="merchant">REWE</div><div class="meta">Groceries · 11.11.2026</div></div><div class="money">−€42.50</div></div>
+      <div class="transaction" data-type="expense" data-category="Eating out"><div class="details"><div class="merchant">Coffee Fellows</div><div class="meta">Eating out · 11.11.2026</div></div><div class="money">−€4.80</div></div>
+      <div class="transaction" data-type="expense" data-category="Housing"><div class="details"><div class="merchant">Monthly Rent</div><div class="meta">Housing · 10.11.2026</div></div><div class="money">−€850.00</div></div>
+      <div class="transaction" data-type="income" data-category="Income"><div class="details"><div class="merchant">Salary</div><div class="meta">Income · 10.11.2026</div></div><div class="money income">+€3,200.00</div></div>
+      <div class="transaction" data-type="expense" data-category="Transport"><div class="details"><div class="merchant">Deutschlandticket</div><div class="meta">Transport · 09.11.2026</div></div><div class="money">−€58.00</div></div>
+      <div class="transaction" data-type="expense" data-category="Shopping"><div class="details"><div class="merchant">Online purchase</div><div class="meta">Shopping · 09.11.2026</div></div><div class="money">−€36.99</div></div>
+    </div>
+    <div class="empty" id="empty">No transactions match "rewe" in November 2026.</div>
+  </main>
+</div>
+</body>
+</html>

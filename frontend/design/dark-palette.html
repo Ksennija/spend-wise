@@ -1,0 +1,77 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SpendWise — Dark palette</title><style>
+:root{--ink:#e8f0eb;--muted:#8f9c95;--muted-strong:#aab6af;--line:#2b3832;--bg:#0e1512;--surface:#16201b;--green:#7cc6a2;--green-hover:#96d4b6;--soft:#1d2e26;--positive:#5fcf9d;--red:#e0766c;--red-soft:#2e1b19;--red-text:#f0a59d;--red-border:#c9736a;--on-green:#10201a;--focus-ring:#7cc6a299}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif}
+.app{max-width:1100px;margin:32px auto;padding:0 22px 45px}h1{font-size:30px;letter-spacing:-.7px;margin:0 0 4px}h2{font-size:18px;margin:0 0 15px}.sub{color:var(--muted-strong);margin:0 0 24px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:20px;margin-bottom:18px}
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}.sw{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--surface)}.chip{height:54px}.sw div:last-child{padding:8px 10px;font-size:13px}.sw b{display:block;font-size:13px}.sw span{color:var(--muted-strong)}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:13px;color:var(--muted-strong);font-weight:700}tr:last-child td{border:0}
+.dot{display:inline-block;width:16px;height:16px;border-radius:5px;border:1px solid var(--line);vertical-align:-3px;margin-right:6px}code{font:13px ui-monospace,Menlo,monospace}.ok{color:var(--positive);font-weight:700}.mut{color:var(--muted-strong)}
+.preview{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}.label{font-size:13px;color:var(--muted-strong)}.value{font-size:25px;font-weight:800;margin:8px 0}.pos{color:var(--positive)}.neg{color:var(--red)}.small{font-size:13px;color:var(--muted-strong)}
+.btn{background:var(--green);color:var(--surface);border:0;border-radius:9px;padding:10px 15px;font:inherit;font-weight:700}.btn:hover{background:var(--green-hover)}.filter{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;padding:9px 13px;font:inherit}
+.pill{background:var(--soft);color:var(--green);padding:5px 10px;border-radius:20px;font-size:12px;font-weight:700}.notice{padding:15px;background:var(--soft);border-radius:12px;color:var(--green);font-size:13px}.error{padding:12px 14px;border-radius:9px;background:var(--red-soft);color:var(--red-text);font-size:13px}
+.bars{display:flex;gap:6px;align-items:end;height:70px}.bars i{width:22px;border-radius:5px 5px 0 0;background:var(--red-border)}.bars i.now{background:var(--green)}.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input{font:inherit;padding:10px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);width:220px}input:focus-visible,.btn:focus-visible{outline:3px solid var(--focus-ring);outline-offset:2px}
+@media(max-width:700px){.app{margin:14px auto;padding:0 13px 30px}.preview{grid-template-columns:1fr}.hide-sm{display:none}}
+</style></head><body><main class="app">
+<h1>Dark palette</h1><p class="sub">The same token names as <code>_tokens.scss</code>, with dark values. Components do not change; only the values do.</p>
+
+<section class="card"><h2>Surfaces and text</h2><div class="swatches">
+<div class="sw"><div class="chip" style="background:#0e1512"></div><div><b>--bg</b><span>#0e1512</span></div></div>
+<div class="sw"><div class="chip" style="background:#16201b"></div><div><b>--surface</b><span>#16201b</span></div></div>
+<div class="sw"><div class="chip" style="background:#1d2e26"></div><div><b>--soft</b><span>#1d2e26</span></div></div>
+<div class="sw"><div class="chip" style="background:#2b3832"></div><div><b>--line</b><span>#2b3832</span></div></div>
+<div class="sw"><div class="chip" style="background:#e8f0eb"></div><div><b>--ink</b><span>#e8f0eb</span></div></div>
+<div class="sw"><div class="chip" style="background:#aab6af"></div><div><b>--muted-strong</b><span>#aab6af</span></div></div>
+<div class="sw"><div class="chip" style="background:#8f9c95"></div><div><b>--muted</b><span>#8f9c95</span></div></div>
+</div></section>
+
+<section class="card"><h2>Green and red</h2><div class="swatches">
+<div class="sw"><div class="chip" style="background:#7cc6a2"></div><div><b>--green</b><span>#7cc6a2, now light</span></div></div>
+<div class="sw"><div class="chip" style="background:#96d4b6"></div><div><b>--green-hover</b><span>#96d4b6</span></div></div>
+<div class="sw"><div class="chip" style="background:#5fcf9d"></div><div><b>--positive</b><span>#5fcf9d</span></div></div>
+<div class="sw"><div class="chip" style="background:#10201a"></div><div><b>--on-green</b><span>#10201a, now dark</span></div></div>
+<div class="sw"><div class="chip" style="background:#e0766c"></div><div><b>--red</b><span>#e0766c</span></div></div>
+<div class="sw"><div class="chip" style="background:#2e1b19"></div><div><b>--red-soft</b><span>#2e1b19</span></div></div>
+<div class="sw"><div class="chip" style="background:#f0a59d"></div><div><b>--red-text</b><span>#f0a59d</span></div></div>
+<div class="sw"><div class="chip" style="background:#c9736a"></div><div><b>--red-border</b><span>#c9736a</span></div></div>
+</div></section>
+
+<section class="card"><h2>Light and dark side by side</h2><table><thead><tr><th>Token</th><th>Light</th><th>Dark</th><th class="hide-sm">What changes</th></tr></thead><tbody>
+<tr><td><code>--bg</code></td><td><span class="dot" style="background:#f5f7f5"></span>#f5f7f5</td><td><span class="dot" style="background:#0e1512"></span>#0e1512</td><td class="hide-sm mut">Page background</td></tr>
+<tr><td><code>--surface</code></td><td><span class="dot" style="background:#ffffff"></span>#ffffff</td><td><span class="dot" style="background:#16201b"></span>#16201b</td><td class="hide-sm mut">Cards, nav bar, dialogs, inputs. Also the text colour on green buttons</td></tr>
+<tr><td><code>--green</code></td><td><span class="dot" style="background:#24483b"></span>#24483b</td><td><span class="dot" style="background:#7cc6a2"></span>#7cc6a2</td><td class="hide-sm mut">Flips from dark to light, so buttons, links and bars stay visible</td></tr>
+<tr><td><code>--on-green</code></td><td><span class="dot" style="background:#d8eadf"></span>#d8eadf</td><td><span class="dot" style="background:#10201a"></span>#10201a</td><td class="hide-sm mut">Text on green flips with it</td></tr>
+<tr><td><code>--ink</code></td><td><span class="dot" style="background:#202b27"></span>#202b27</td><td><span class="dot" style="background:#e8f0eb"></span>#e8f0eb</td><td class="hide-sm mut">Main text</td></tr>
+<tr><td><code>--muted-strong</code></td><td><span class="dot" style="background:#5d6a63"></span>#5d6a63</td><td><span class="dot" style="background:#aab6af"></span>#aab6af</td><td class="hide-sm mut">Secondary text</td></tr>
+<tr><td><code>--soft</code></td><td><span class="dot" style="background:#e9f3ed"></span>#e9f3ed</td><td><span class="dot" style="background:#1d2e26"></span>#1d2e26</td><td class="hide-sm mut">Pills, notices, hover rows</td></tr>
+<tr><td><code>--line</code></td><td><span class="dot" style="background:#e7ebe8"></span>#e7ebe8</td><td><span class="dot" style="background:#2b3832"></span>#2b3832</td><td class="hide-sm mut">Borders. They carry the card edges, because shadows do not show on dark</td></tr>
+<tr><td><code>--red-soft</code> / <code>--red-text</code></td><td><span class="dot" style="background:#fbeeec"></span><span class="dot" style="background:#8f3a33"></span></td><td><span class="dot" style="background:#2e1b19"></span><span class="dot" style="background:#f0a59d"></span></td><td class="hide-sm mut">Error messages: dark red panel, light red text</td></tr>
+<tr><td><code>--backdrop</code>, shadows</td><td class="mut">green-black, 12% to 80%</td><td class="mut">black, 40% to 80%</td><td class="hide-sm mut">The dimmed page behind dialogs, and card shadows</td></tr>
+</tbody></table><p class="small">The remaining tokens (<code>--green-mid</code>, <code>--green-light</code>, <code>--green-border</code>, <code>--track</code>, <code>--surface-glass</code>, the hero and green gradients) follow the same rule. I set them when the values go into the code, so they match the palette above.</p></section>
+
+<section class="card"><h2>Contrast (WCAG AA needs 4.5 for text, 3 for graphics)</h2><table><thead><tr><th>Pair</th><th>Ratio</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>--ink</code> on <code>--surface</code></td><td>14.4</td><td class="ok">Pass</td></tr>
+<tr><td><code>--ink</code> on <code>--soft</code></td><td>12.3</td><td class="ok">Pass</td></tr>
+<tr><td><code>--muted-strong</code> on <code>--surface</code></td><td>8.0</td><td class="ok">Pass</td></tr>
+<tr><td><code>--muted-strong</code> on <code>--soft</code></td><td>6.8</td><td class="ok">Pass</td></tr>
+<tr><td><code>--muted</code> on <code>--surface</code></td><td>5.9</td><td class="ok">Pass</td></tr>
+<tr><td><code>--green</code> on <code>--surface</code> (links, active nav)</td><td>8.3</td><td class="ok">Pass</td></tr>
+<tr><td><code>--green</code> on <code>--soft</code> (pills, notices)</td><td>7.1</td><td class="ok">Pass</td></tr>
+<tr><td><code>--surface</code> on <code>--green</code> (button text)</td><td>8.3</td><td class="ok">Pass</td></tr>
+<tr><td><code>--on-green</code> on <code>--green</code></td><td>8.4</td><td class="ok">Pass</td></tr>
+<tr><td><code>--positive</code> on <code>--surface</code></td><td>8.7</td><td class="ok">Pass</td></tr>
+<tr><td><code>--red</code> on <code>--surface</code></td><td>5.6</td><td class="ok">Pass</td></tr>
+<tr><td><code>--red-text</code> on <code>--red-soft</code></td><td>8.2</td><td class="ok">Pass</td></tr>
+<tr><td><code>--red-border</code> on <code>--surface</code> (chart bars)</td><td>4.9</td><td class="ok">Pass</td></tr>
+</tbody></table></section>
+
+<section class="card"><h2>The palette in use</h2><div class="preview">
+<div class="card" style="margin:0"><div class="label">Total income</div><div class="value pos">€3,200.00</div><div class="small"><span class="pos">↑ €100.00</span> vs October</div></div>
+<div class="card" style="margin:0"><div class="label">Total expenses</div><div class="value">€1,845.30</div><div class="small"><span class="neg">↑ €143.00</span> vs October</div></div>
+<div class="card" style="margin:0"><div class="label">Last 4 months</div><div class="bars" role="img" aria-label="Spending per month, last month highlighted"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i class="now" style="height:80%"></i></div></div>
+</div>
+<div class="row" style="margin-top:18px"><button class="btn" type="button">Import transactions</button><button class="filter" type="button">Previous month</button><span class="pill">November 2026</span><input aria-label="Example field" placeholder="Search currencies…"></div>
+<p class="notice" style="margin:18px 0 12px"><b>Spending highlight:</b> Your spending is 8.4% higher than last month.</p><p class="error" role="alert" style="margin:0">Upload a CSV file</p></section>
+
+<section class="card"><h2>Next</h2><p class="small" style="margin:0;font-size:14px">The page templates (Overview, Transactions, Sign in) come after you approve this palette. Colour never carries meaning alone, as in the light theme: amounts keep their signs and arrows.</p></section>
+</main></body></html>
