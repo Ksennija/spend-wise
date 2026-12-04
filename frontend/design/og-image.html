@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>SpendWise — link preview image</title>
+    <style>
+      /* The picture shown when a link to SpendWise is shared (1200 x 630).
+         To make frontend/public/og-image.png again, from the repository root:
+         "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --headless --hide-scrollbars \
+           --window-size=1200,630 --screenshot=frontend/public/og-image.png \
+           file://$PWD/frontend/design/og-image.html */
+      @font-face { font-family: "Inter"; font-weight: 400; src: url("../node_modules/@fontsource/inter/files/inter-latin-400-normal.woff2") format("woff2"); }
+      @font-face { font-family: "Inter"; font-weight: 700; src: url("../node_modules/@fontsource/inter/files/inter-latin-700-normal.woff2") format("woff2"); }
+      @font-face { font-family: "Inter"; font-weight: 800; src: url("../node_modules/@fontsource/inter/files/inter-latin-800-normal.woff2") format("woff2"); }
+      :root { --ink: #202b27; --muted: #5d6a63; --line: #e7ebe8; --green: #24483b; --green-mid: #3d6b59; --soft: #e9f3ed; --positive: #27845b; --red: #bd554c; --green-border: #d5e6dc; }
+      * { box-sizing: border-box; }
+      body { margin: 0; width: 1200px; height: 630px; overflow: hidden; color: var(--ink); font: 400 24px/1.4 Inter, system-ui, sans-serif; background: linear-gradient(130deg, #f3f8f5, var(--soft) 60%, #f7faf8); }
+      .wrap { display: grid; grid-template-columns: 1fr 460px; gap: 56px; align-items: center; height: 100%; padding: 0 80px; }
+      .brand { display: flex; align-items: center; gap: 16px; font-size: 36px; font-weight: 800; }
+      .logo { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 18px; background: linear-gradient(120deg, var(--green), var(--green-mid)); color: #d8eadf; font-size: 36px; }
+      h1 { margin: 40px 0 20px; font-size: 62px; line-height: 1.08; letter-spacing: -2px; font-weight: 800; }
+      p { margin: 0; color: var(--muted); font-size: 26px; }
+      .card { background: #fff; border: 1px solid var(--line); border-radius: 24px; padding: 34px; box-shadow: 0 25px 65px #17251d22; }
+      .label { color: var(--muted); font-size: 20px; font-weight: 700; }
+      .value { margin: 6px 0 4px; font-size: 54px; font-weight: 800; letter-spacing: -1.5px; }
+      .change { color: var(--red); font-size: 20px; font-weight: 700; }
+      .bars { display: grid; gap: 16px; margin-top: 30px; }
+      .row { display: grid; grid-template-columns: 130px 1fr 80px; align-items: center; gap: 14px; font-size: 19px; }
+      .track { height: 12px; border-radius: 99px; background: var(--soft); overflow: hidden; }
+      .fill { height: 100%; border-radius: 99px; background: var(--green); }
+      .row b { text-align: right; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <div>
+        <div class="brand"><span class="logo">S</span>SpendWise</div>
+        <h1>Understand your money. Make smarter decisions.</h1>
+        <p>Track your spending and see how it changes from month to month.</p>
+      </div>
+      <div class="card">
+        <div class="label">Spending this month</div>
+        <div class="value">€1,845.30</div>
+        <div class="change">↑ 8.4% vs last month</div>
+        <div class="bars">
+          <div class="row"><span>Housing</span><div class="track"><div class="fill" style="width: 78%"></div></div><b>46%</b></div>
+          <div class="row"><span>Groceries</span><div class="track"><div class="fill" style="width: 52%"></div></div><b>21%</b></div>
+          <div class="row"><span>Eating out</span><div class="track"><div class="fill" style="width: 34%"></div></div><b>12%</b></div>
+          <div class="row"><span>Transport</span><div class="track"><div class="fill" style="width: 22%"></div></div><b>8%</b></div>
+        </div>
+      </div>
+    </div>
+  </body>
+</html>
